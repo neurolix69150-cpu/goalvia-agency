@@ -42,7 +42,7 @@ const videos = joueurs.filter((j) => j.videos?.length).map(joueur);
   </div></section>
 
   {agent && <section class="section"><div class="cadre agent">
-    <div class="agent-photo">{pAgent ? <img src={pAgent} alt={`${agent.nom}, ${agent.role}`} width="1000" height="1000" loading="lazy" /> : <span class="initiales" aria-hidden="true">{agent.initiales}</span>}</div>
+    <div class="agent-photo">{pAgent ? <img src={pAgent} alt={`${agent.nom}, ${agent.role}`} width="1000" height="1000" loading="lazy" /> : <img src="/logo-carre.webp" alt="" width="800" height="800" loading="lazy" />}</div>
     <div><h2>{t('Notre équipe')}</h2><h3>{agent.nom}</h3><p class="role">{agent.role}</p><p>{typo(agent.texte)}</p><a class="btn plein" href={lien('/equipe')}>{t("Voir toute l'équipe")}</a></div>
   </div></section>}
 
