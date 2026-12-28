@@ -1,10 +1,11 @@
 // Avant chaque construction : récupère le contenu publié et l'écrit dans src/data/contenu.json.
 // 1. la base de l'admin si elle est branchée ; 2. le site en ligne (application, via CONTENU_URL) ; 3. src/data/base.json.
-import { readFileSync, writeFileSync, readdirSync, rmSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync, rmSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { adresseBase, connecter, preparer } from '../serveur/base.js';
 import { typeImage } from '../serveur/regles.js';
 import { PREMIERE_INVITATION } from '../serveur/premiere-invitation.js';
-const DOSSIER = 'public/photos', depart = JSON.parse(readFileSync('src/data/base.json', 'utf8'));
+const DOSSIER = 'public/photos', IMPORT = 'photos-a-importer', depart = JSON.parse(readFileSync('src/data/base.json', 'utf8'));
 const estPhoto = (f) => /^(joueur-.+|equipe-.+|hero)\.(webp|png|jpg)$/.test(f);
 const viderPhotos = () => { mkdirSync(DOSSIER, { recursive: true }); for (const f of readdirSync(DOSSIER)) if (estPhoto(f)) rmSync(`${DOSSIER}/${f}`); };
 const ecrire = (c, d) => { writeFileSync('src/data/contenu.json', JSON.stringify(c)); console.log(`Contenu : ${d}. ${c.joueurs.length} joueurs, ${c.equipe.length} membres, ${c.services.length} services.`); };
@@ -21,6 +22,14 @@ async function depuisLaBase(adresse) {
         await t`insert into goalvia.reglages(cle, valeur) values('general', ${t.json(depart.reglages)}) on conflict do nothing`;
         for (const f of readdirSync(DOSSIER).filter(estPhoto)) { const b = readFileSync(`${DOSSIER}/${f}`), ty = typeImage(b); if (ty) await t`insert into goalvia.photos(nom, type, donnees) values(${f.replace(/\.\w+$/, '')}, ${ty[0]}, ${b}) on conflict do nothing`; }
         console.log('Base vide : contenu de départ enregistré.');
+      }
+      // Photos déposées dans photos-a-importer/ : chacune entre une seule fois dans la base. Une photo changée ensuite dans l'admin n'est jamais écrasée.
+      for (const f of existsSync(IMPORT) ? readdirSync(IMPORT).filter(estPhoto) : []) {
+        const b = readFileSync(`${IMPORT}/${f}`), ty = typeImage(b), nom = f.replace(/\.\w+$/, ''); if (!ty) continue;
+        const cle = `photo-importee:${nom}:${createHash('sha256').update(b).digest('hex').slice(0, 16)}`;
+        if (!(await t`insert into goalvia.reglages(cle, valeur) values(${cle}, 'true'::jsonb) on conflict do nothing returning cle`).length) continue;
+        await t`insert into goalvia.photos(nom, type, donnees) values(${nom}, ${ty[0]}, ${b}) on conflict (nom) do update set type = excluded.type, donnees = excluded.donnees, maj = now()`;
+        console.log(`Photo importée : ${nom}.`);
       }
       const [{ c }] = await t`select count(*)::int c from goalvia.comptes`;
       if (!c) await t`insert into goalvia.invitations(jeton, nom, expire) values(${PREMIERE_INVITATION}, '', now() + interval '30 days') on conflict do nothing`;

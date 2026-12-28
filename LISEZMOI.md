@@ -9,7 +9,7 @@ Un seul projet produit les trois. Une modification dans `src/data` met à jour l
 | Changer un club, un texte, ajouter un joueur ou une vidéo | Espace admin, onglet Joueurs |
 | Changer un membre ou un service | Espace admin, onglets Équipe et Services |
 | Compléter les mentions légales, ajouter Instagram, ouvrir le site à Google | Espace admin, onglet Réglages |
-| Ajouter une photo | déposer le fichier dans `public/photos/` |
+| Ajouter une photo | Espace admin, onglet Joueurs ; ou déposer le fichier dans `photos-a-importer/` (entre une seule fois dans la base) |
 
 Noms des photos : ceux du brief (`joueur-clinton-njie.png`, `equipe-mehdi-hebbar.jpg`…). Elles remplacent les initiales automatiquement. `hero.jpg` ajoute la photo teintée en bleu sur l'accueil. Compresser chaque photo sous 300 Ko.
 
