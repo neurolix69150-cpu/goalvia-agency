@@ -1,6 +1,7 @@
 import contenu from './contenu.json';
 // Coordonnées, réseaux et mentions légales : se modifient dans l'espace admin, onglet Réglages.
-export const site = { url: 'https://www.goalviaagency.com', ...contenu.reglages.site };
+// À remplacer par https://www.goalviaagency.com le jour où le domaine est acheté et branché.
+export const site = { url: 'https://goalvia-agency.vercel.app', ...contenu.reglages.site };
 export const legal = contenu.reglages.legal;
 /** Adresse Vercel, toujours joignable : l'application s'en sert pour ses données, son formulaire et ses mesures. */
 export const serveur = 'https://goalvia-agency.vercel.app';
