@@ -70,3 +70,11 @@ Adresse : `/admin`. Statistiques, joueurs, équipe, services, messages, réglage
 - `src/data/base.json` sert de contenu de départ. Une fois la base branchée, ce fichier n'a plus d'effet : tout se modifie dans l'admin.
 - L'application Android reprend le contenu publié au moment où elle est construite. Les clubs se mettent à jour tout seuls dans l'app ; un joueur ajouté demande une nouvelle version de l'app.
 - Mesure d'audience maison (`serveur/visites.js`) : sans cookie, sans adresse IP enregistrée, effacée après 13 mois. Messages effacés 12 mois après leur dernier changement d'état.
+
+## Assistant IA
+
+Onglet « Assistant » de l'admin. On lui écrit une ou plusieurs demandes, avec jusqu'à quatre photos ; il prépare les changements, une personne les accepte, puis « Publier » les met en ligne.
+
+- IA : Vercel AI Gateway (`serveur/ia.js`). Aucune clé : le site s'identifie par OIDC (Vercel, Settings, Security). Liste des modèles et limite par jour en haut du fichier.
+- Chaque matin, `/api/assistant` (vercel.json, `crons`) relit les fiches modifiées depuis la veille et propose des corrections.
+- L'IA ne supprime rien, ne publie pas et n'accède ni aux messages, ni aux comptes, ni aux réglages.

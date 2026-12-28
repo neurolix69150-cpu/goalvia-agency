@@ -1,4 +1,5 @@
 /* Espace admin. Tout texte venu de la base passe par h() : jamais de HTML injecté. */
+import { vueAssistant } from './assistant';
 type Enfant = Node | string | number | null | undefined | false | Enfant[];
 const SVG = new Set(['svg', 'path', 'circle', 'rect', 'line', 'text', 'g', 'polyline']);
 function h(balise: string, attrs: Record<string, any> = {}, ...enfants: Enfant[]): any {
@@ -24,7 +25,7 @@ const quand = (d: string) => new Date(d).toLocaleString('fr-FR', { day: 'numeric
 const pluriel = (n: number, un: string, des: string) => `${nb(n)} ${n > 1 ? des : un}`;
 
 let D: any = null;
-const ONGLETS: [string, string][] = [['stats', 'Statistiques'], ['joueurs', 'Joueurs'], ['equipe', 'Équipe'], ['services', 'Services'], ['messages', 'Messages'], ['reglages', 'Réglages'], ['acces', 'Accès']];
+const ONGLETS: [string, string][] = [['stats', 'Statistiques'], ['assistant', 'Assistant'], ['joueurs', 'Joueurs'], ['equipe', 'Équipe'], ['services', 'Services'], ['messages', 'Messages'], ['reglages', 'Réglages'], ['acces', 'Accès']];
 let onglet = 'stats', enLigne: string | null = null, demande = 0;
 
 /* Connexion et première inscription */
@@ -58,11 +59,11 @@ function cadre() {
   zone = h('main', { class: 'zone', id: 'zone' }); etatPub = h('div', { class: 'publication' });
   racine.replaceChildren(h('div', { class: 'cadre-admin' },
     h('header', {}, h('a', { class: 'marque', href: '/', target: '_blank', rel: 'noopener', title: 'Voir le site' }, h('img', { src: '/logo-goalvia.webp', alt: 'Voir le site', width: 480, height: 460 })),
-      h('nav', { 'aria-label': 'Rubriques' }, ONGLETS.map(([id, nom]) => h('button', { type: 'button', 'aria-current': id === onglet ? 'page' : null, onclick: () => { onglet = id; cadre(); scrollTo(0, 0); } }, nom, id === 'messages' && D.nouveaux > 0 && h('b', {}, D.nouveaux)))),
+      h('nav', { 'aria-label': 'Rubriques' }, ONGLETS.map(([id, nom]) => h('button', { type: 'button', 'aria-current': id === onglet ? 'page' : null, onclick: () => { onglet = id; cadre(); scrollTo(0, 0); } }, nom, id === 'messages' && D.nouveaux > 0 && h('b', {}, D.nouveaux), id === 'assistant' && D.propositions > 0 && h('b', {}, D.propositions)))),
       h('button', { type: 'button', class: 'sortir', onclick: () => essayer(async () => { await api('deconnexion', {}); connexion(); }) }, 'Se déconnecter')),
     h('div', { class: 'corps' }, etatPub, zone)));
   racine.querySelector('nav [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  publication(); ({ stats: vueStats, joueurs: () => vueListe('joueurs'), equipe: () => vueListe('equipe'), services: () => vueListe('services'), messages: vueMessages, reglages: vueReglages, acces: vueAcces } as Record<string, () => void>)[onglet]();
+  publication(); ({ stats: vueStats, assistant: () => { const z = zone; vueAssistant(z, { h, dire, essayer, etat: () => D, recharger, ouvrirFiche: editer, aller: (id) => { onglet = id; cadre(); scrollTo(0, 0); }, urlPhoto, quand, sessionFinie: connexion, actif: () => zone === z && onglet === 'assistant' && z.isConnected }); }, joueurs: () => vueListe('joueurs'), equipe: () => vueListe('equipe'), services: () => vueListe('services'), messages: vueMessages, reglages: vueReglages, acces: vueAcces } as Record<string, () => void>)[onglet]();
 }
 const attendUnePublication = () => !!D.modifie && (!enLigne || new Date(D.modifie) > new Date(enLigne));
 function publication() {

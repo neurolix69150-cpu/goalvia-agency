@@ -4,6 +4,8 @@
   "regions": ["cdg1"],
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "functions": { "api/assistant.ts": { "maxDuration": 60 } },
+  "crons": [{ "path": "/api/assistant", "schedule": "0 6 * * *" }],
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [{ "source": "/:p(.*)", "has": [{ "type": "host", "value": "goalviaagency.com" }], "destination": "https://www.goalviaagency.com/:p", "permanent": true }],

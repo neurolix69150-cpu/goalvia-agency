@@ -49,7 +49,9 @@ create index if not exists visites_q on goalvia.visites(quand);
 create index if not exists visites_v on goalvia.visites(visiteur, quand);
 create index if not exists visites_j on goalvia.visites(joueur, quand);
 create table if not exists goalvia.liens(code text primary key, nom text not null, cible text not null, cree timestamptz not null default now());
+create table if not exists goalvia.propositions(id serial primary key, quand timestamptz not null default now(), auto boolean not null default false, genre text not null, slug text not null default '', champs jsonb not null, raison text not null default '', avec_photo boolean not null default false, photo_type text, photo bytea, etat text not null default 'attente');
+create table if not exists goalvia.ia_appels(id bigserial primary key, quand timestamptz not null default now(), modele text not null default '', entree int not null default 0, sortie int not null default 0, ok boolean not null default false);
 `);
   // Ceinture et bretelles : même si le schéma était exposé un jour, aucune ligne ne serait lisible.
-  for (const t of ['elements', 'reglages', 'photos', 'comptes', 'invitations', 'sessions', 'tentatives', 'journal', 'messages', 'sels', 'visites', 'liens']) await sql.unsafe(`alter table goalvia.${t} enable row level security`);
+  for (const t of ['elements', 'reglages', 'photos', 'comptes', 'invitations', 'sessions', 'tentatives', 'journal', 'messages', 'sels', 'visites', 'liens', 'propositions', 'ia_appels']) await sql.unsafe(`alter table goalvia.${t} enable row level security`);
 }
