@@ -1,0 +1,12 @@
+name: Application iPhone
+on: { workflow_dispatch: {} }
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run app:sync
+      - name: Vérifier que l'app iPhone compile (simulateur, sans compte Apple)
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

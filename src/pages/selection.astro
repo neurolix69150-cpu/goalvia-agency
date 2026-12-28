@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import Carte from '../components/Carte.astro';
+import Fiches from '../components/Fiches.astro';
+import { joueurs } from '../data/joueurs';
+---
+<Base actif="/selection" indexer={false} titre="Ma sélection | GoalVia Agency" description="Les joueurs que vous avez retenus.">
+  <section class="bandeau"><div class="cadre"><h1>Ma sélection</h1><p>Retenez les joueurs qui vous intéressent, envoyez la liste à votre staff ou demandez leurs dossiers en une fois.</p></div></section>
+  <section class="section" data-page-selection><div class="cadre">
+    <div class="selection-vide" data-selection-vide><p class="grand">Votre sélection est vide.</p><p>Sur une carte de joueur, touchez le marque-page pour l'ajouter ici.</p><a class="btn plein" href="/joueurs">Découvrir nos joueurs</a></div>
+    <div data-selection-pleine hidden>
+      <div class="boutons actions-selection"><a class="btn plein" data-demander href="/contact?profil=club">Demander les dossiers</a><button type="button" class="btn contour" data-partager-selection>Envoyer la sélection</button><button type="button" class="btn lien" data-vider>Tout retirer</button></div>
+      <div class="grille">{joueurs.map((j) => <Carte j={j} niveau="h2" />)}</div>
+    </div>
+  </div></section>
+  <Fiches liste={joueurs} />
+</Base>

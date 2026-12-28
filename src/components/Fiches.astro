@@ -1,0 +1,7 @@
+---
+import Fiche from './Fiche.astro';
+import type { Joueur } from '../data/joueurs';
+const { liste } = Astro.props as { liste: Joueur[] };
+---
+{liste.map((j) => <template data-modele={j.slug}><Fiche j={j} /></template>)}
+<dialog class="fenetre" data-fenetre><button type="button" class="fermer" data-fermer aria-label="Fermer la fiche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button><div data-contenu></div></dialog>

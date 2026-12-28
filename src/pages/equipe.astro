@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import { equipe } from '../data/equipe';
+import { photo } from '../data/photos';
+import { fr } from '../data/site';
+---
+<Base actif="/equipe" titre="Notre équipe | GoalVia Agency" description={fr("Agent FIFA, direction, scouting et recruteurs : l'équipe de GoalVia Agency.")}>
+  <section class="bandeau"><div class="cadre"><h1>Notre équipe</h1><p>L'agent FIFA, la direction, le scouting et les recruteurs.</p></div></section>
+  {['Direction', 'Recruteurs'].map((g) => <section class="section equipe"><div class="cadre"><h2>{g}</h2><ul class={`membres ${g.toLowerCase()}`}>
+    {equipe.filter((m) => m.groupe === g).map((m) => { const p = photo(`equipe-${m.slug}`); return <li><div class="membre-photo">{p ? <img src={p} alt={`${m.nom}, ${m.role.toLowerCase()}`} width="1000" height="1000" loading="lazy" /> : <span class="initiales" aria-hidden="true">{m.initiales}</span>}</div><h3>{m.nom}</h3><p class="role">{m.role}</p><p>{m.texte}</p></li>; })}
+  </ul></div></section>)}
+</Base>

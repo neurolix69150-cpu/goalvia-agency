@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, legal } from '../data/site';
+const attente = 'Information communiquée avant l\'ouverture du site';
+const lignes = [['Éditeur', legal.editeur || attente], ['Statut juridique', legal.statut || attente], ["Numéro d'immatriculation", legal.immatriculation || attente], ['Adresse', legal.adresse || attente], ['Directeur de la publication', legal.directeur], ['Contact', `${site.email} et ${site.telephone}`], ['Hébergeur', `${legal.hebergeur}, ${legal.hebergeurAdresse}`], ["Contact de l'hébergeur", legal.hebergeurTelephone || legal.hebergeurContact], ['Agent', `${site.agent}, licence FIFA n° ${site.licence}`], ...(legal.creditsPhoto ? [['Crédits photo', legal.creditsPhoto]] : [])];
+---
+<Base titre="Mentions légales | GoalVia Agency" description="Mentions légales du site GoalVia Agency.">
+  <section class="bandeau"><div class="cadre"><h1>Mentions légales</h1></div></section>
+  <section class="section"><div class="cadre"><dl class="legal">{lignes.map(([a, b]) => <div><dt>{a}</dt><dd>{b}</dd></div>)}</dl></div></section>
+</Base>

@@ -1,0 +1,74 @@
+---
+import '@fontsource-variable/montserrat/wght.css';
+import '../styles/global.css';
+import { site, menu } from '../data/site';
+interface Props { titre: string; description: string; actif?: string; indexer?: boolean; schema?: object }
+const { titre, description, actif = '', indexer = true, schema } = Astro.props;
+const app = import.meta.env.PUBLIC_APP === '1';
+const chemin = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
+const canon = site.url + (chemin === '/' ? '/' : chemin.replace(/\/$/, ''));
+const org = { '@context': 'https://schema.org', '@type': 'Organization', name: site.nom, url: site.url, logo: `${site.url}/icons/icon-512.png`, email: site.email, telephone: '+33628044328', sameAs: [site.transfermarkt, site.youtube, site.instagram, site.facebook].filter(Boolean) };
+const barre = [
+  ['Accueil', '/', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'],
+  ['Joueurs', '/joueurs', 'M8 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c-1 2-7 2-8 0z'],
+  ['Sélection', '/selection', 'M6 3h12v18l-6-4.5L6 21z'],
+  ['Équipe', '/equipe', 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 010 6.500M18 14.500c2 .8 3.500 2.600 3.500 5.500'],
+  ['Contact', '/contact', 'M4 5h16v14H4zM4 7l8 6 8-6'],
+];
+---
+<!doctype html>
+<html lang="fr" class={app ? 'app' : 'web'}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{titre}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canon} />
+  {(!site.ouvert || !indexer) && <meta name="robots" content="noindex" />}
+  <meta property="og:type" content="website" /><meta property="og:site_name" content={site.nom} /><meta property="og:locale" content="fr_FR" />
+  <meta property="og:title" content={titre} /><meta property="og:description" content={description} /><meta property="og:url" content={canon} />
+  <meta property="og:image" content={`${site.url}/partage.png`} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content="Logo GoalVia Agency" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#F8F8F8" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" /><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  {!app && <link rel="manifest" href="/site.webmanifest" />}
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(schema ?? org).replace(/</g, '\\u003c')} />
+</head>
+<body>
+  <a class="passer" href="#contenu">Aller au contenu</a>
+  <header class="entete">
+    <a class="logo" href="/" aria-label="GoalVia Agency, accueil"><img src="/logo-goalvia.webp" alt="GoalVia Agency" width="480" height="460" /></a>
+    <div class="entete-droite">
+      <a class="lien-selection web-seul" href="/selection">Ma sélection <b data-compte hidden></b></a>
+      <a class="btn plein petit entete-contact web-seul" href="/contact">Nous contacter</a>
+      <button type="button" class="ouvrir-menu" data-ouvrir-menu aria-label="Ouvrir le menu"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M0 2h28M0 10h28M0 18h28" /></svg></button>
+    </div>
+  </header>
+  <dialog class="menu" data-menu aria-label="Menu">
+    <div class="menu-haut"><img src="/logo-goalvia.webp" alt="" width="480" height="460" /><button type="button" class="fermer" data-fermer-menu aria-label="Fermer le menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button></div>
+    <nav aria-label="Menu principal"><ul>
+      {menu.map((m) => <li><a href={m.lien} aria-current={actif === m.lien ? 'page' : undefined}>{m.nom}</a>{m.sous && <ul>{m.sous.map((s) => <li><a href={s.lien}>{s.nom}</a></li>)}</ul>}</li>)}
+    </ul></nav>
+  </dialog>
+  <main id="contenu"><slot /></main>
+  <footer class="pied">
+    <div class="cadre">
+      <p class="pied-titre">Contact</p>
+      <div class="pied-cols">
+        <div><h2>Agent FIFA</h2><p>{site.agent}<br />Licence n° {site.licence}</p></div>
+        <div><h2>Téléphone</h2><p><a href={site.telephoneLien}>{site.telephone}</a></p></div>
+        <div><h2>Contactez-nous</h2><p><a href={`mailto:${site.email}`}>{site.email}</a></p></div>
+      </div>
+      <div class="pied-bas">
+        <img class="pied-logo" src="/logo-goalvia.webp" alt="GoalVia Agency" width="480" height="460" loading="lazy" />
+        <ul><li><a href={site.youtube} target="_blank" rel="noopener">YouTube</a></li><li><a href={site.transfermarkt} target="_blank" rel="noopener">Transfermarkt</a></li>{site.instagram && <li><a href={site.instagram} target="_blank" rel="noopener">Instagram</a></li>}{site.facebook && <li><a href={site.facebook} target="_blank" rel="noopener">Facebook</a></li>}</ul>
+        <ul class="pied-legal"><li><a href="/mentions-legales">Mentions légales</a></li><li><a href="/confidentialite">Politique de confidentialité</a></li></ul>
+      </div>
+    </div>
+  </footer>
+  {app && <nav class="barre" aria-label="Navigation de l'application">{barre.map(([n, l, d]) => <a href={l} aria-current={actif === l ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg><span>{n}</span>{l === '/selection' && <b data-compte hidden></b>}</a>)}</nav>}
+  <div class="annonce" role="status" aria-live="polite" data-annonce></div>
+  <script>import '../scripts/main.ts';</script>
+</body>
+</html>

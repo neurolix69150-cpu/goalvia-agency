@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro';
+import Carte from '../components/Carte.astro';
+import Fiches from '../components/Fiches.astro';
+import Trajectoires from '../components/Trajectoires.astro';
+import { site, fr } from '../data/site';
+import { joueurs } from '../data/joueurs';
+import { equipe, services } from '../data/equipe';
+import { photo } from '../data/photos';
+const choix = ['zigui-yoro', 'ibrahima-conde', 'faustin-kitoko', 'clinton-njie'].map((s) => joueurs.find((j) => j.slug === s)!);
+const agent = equipe[0];
+const hero = photo('hero'), pAgent = photo('equipe-mehdi-hebbar');
+const videos = joueurs.filter((j) => j.videos?.length);
+---
+<Base actif="/" titre="GoalVia Agency | Agence de footballeurs, agent FIFA" description={fr("GoalVia Agency représente et accompagne des footballeurs : contrats, transferts, gestion de carrière et scouting. Agence dirigée par un agent licencié FIFA.")}>
+  <section class="hero">
+    {hero && <img class="hero-photo" src={hero} alt="" fetchpriority="high" />}
+    <Trajectoires />
+    <div class="cadre hero-texte">
+      <h1>Votre talent mérite une vraie direction.</h1>
+      <p>GoalVia Agency représente et accompagne des footballeurs à chaque étape de leur carrière. Agence dirigée par Mehdi Hebbar, agent licencié FIFA.</p>
+      <div class="boutons"><a class="btn clair" href="/joueurs">Découvrir nos joueurs</a><a class="btn contour-clair" href="/contact">Nous contacter</a></div>
+    </div>
+  </section>
+
+  <section class="section"><div class="cadre intro">
+    <h2>L'agence</h2>
+    <div><p class="grand">GoalVia Agency est une agence de représentation de footballeurs. Nous repérons des talents, nous construisons leur projet et nous défendons leurs intérêts auprès des clubs.</p>
+    <a class="btn plein" href="/agence">Découvrir l'agence</a></div>
+  </div></section>
+
+  <section class="section serre"><div class="cadre">
+    <div class="tete"><h2>Nos joueurs</h2><a class="btn contour" href="/joueurs">Voir tous nos joueurs</a></div>
+    <div class="grille quatre">{choix.map((j) => <Carte j={j} />)}</div>
+  </div></section>
+
+  <section class="section pale"><div class="cadre">
+    <div class="tete"><h2>Nos services</h2><a class="btn contour" href="/services">Voir nos services</a></div>
+    <ul class="services-courts">{services.map((s) => <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={s.icone} /></svg><h3>{s.nom}</h3></li>)}</ul>
+  </div></section>
+
+  <section class="section"><div class="cadre agent">
+    <div class="agent-photo">{pAgent ? <img src={pAgent} alt="Mehdi Hebbar, agent FIFA" width="1000" height="1000" loading="lazy" /> : <span class="initiales" aria-hidden="true">{agent.initiales}</span>}</div>
+    <div><h2>Notre équipe</h2><h3>{agent.nom}</h3><p class="role">{agent.role}</p><p>{agent.texte}</p><a class="btn plein" href="/equipe">Voir toute l'équipe</a></div>
+  </div></section>
+
+  <section class="section marine"><div class="cadre">
+    <div class="tete"><div><h2>GoalVia Agency TV</h2><p>Nos joueurs en vidéo, sur notre chaîne YouTube.</p></div><a class="btn contour-clair" href={site.youtube} target="_blank" rel="noopener">Voir la chaîne</a></div>
+    <div class="videos">{videos.map((j) => j.videos!.map((v) => <button type="button" class="video" data-video={v.id} data-titre={v.titre}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" /><path d="M19 15v18l15-9z" /></svg><span><b>{j.nom}</b>{j.poste}</span></button>))}</div>
+    <p class="note">La vidéo se charge depuis YouTube après votre clic.</p>
+  </div></section>
+
+  <section class="section appel"><div class="cadre">
+    <h2>{fr('Vous êtes joueur ou vous représentez un club ? Parlons de votre projet.')}</h2>
+    <div class="boutons"><a class="btn plein" href="/contact">Nous contacter</a></div>
+    <ul class="raccourcis"><li><a href="/contact?profil=joueur">Je suis joueur</a></li><li><a href="/contact?profil=club">Je représente un club</a></li><li><a href="/contact?profil=parent">Je suis parent d'un joueur mineur</a></li></ul>
+  </div></section>
+  <Fiches liste={choix} />
+</Base>

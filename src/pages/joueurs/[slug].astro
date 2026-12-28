@@ -1,0 +1,17 @@
+---
+import Base from '../../layouts/Base.astro';
+import Fiche from '../../components/Fiche.astro';
+import { joueurs } from '../../data/joueurs';
+import { site } from '../../data/site';
+export const getStaticPaths = () => joueurs.map((j, i) => ({ params: { slug: j.slug }, props: { j, avant: joueurs.at(i - 1)!, apres: joueurs[(i + 1) % joueurs.length] } }));
+const { j, avant, apres } = Astro.props;
+const schema = { '@context': 'https://schema.org', '@type': 'Person', name: j.nom, jobTitle: `Footballeur, ${j.poste.toLowerCase()}`, nationality: j.nationalite, url: `${site.url}/joueurs/${j.slug}`, sameAs: [j.transfermarkt] };
+---
+<Base actif="/joueurs" titre={`${j.nom}, ${j.poste.toLowerCase()} | GoalVia Agency`} description={j.texte} schema={schema}>
+  <section class="section page-fiche"><div class="cadre">
+    <a class="retour" href="/joueurs">← Nos joueurs</a>
+    <Fiche j={j} page />
+    <p class="print-contact">GoalVia Agency. {site.agent}, agent FIFA, licence n° {site.licence}. {site.telephone}, {site.email}</p>
+    <nav class="voisins" aria-label="Autres joueurs"><a href={`/joueurs/${avant.slug}`}>← {avant.nom}</a><a href={`/joueurs/${apres.slug}`}>{apres.nom} →</a></nav>
+  </div></section>
+</Base>

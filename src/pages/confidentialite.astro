@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+---
+<Base titre="Politique de confidentialité | GoalVia Agency" description="Utilisation des données envoyées à GoalVia Agency avec le formulaire de contact.">
+  <section class="bandeau"><div class="cadre"><h1>Politique de confidentialité</h1></div></section>
+  <section class="section"><div class="cadre prose">
+    <p>Les informations envoyées avec le formulaire de contact sont utilisées uniquement par GoalVia Agency pour répondre à votre demande et étudier votre profil. Elles ne sont ni vendues ni cédées. Elles sont conservées pendant 12 mois au maximum après le dernier échange, sauf si une relation contractuelle est engagée. Vous pouvez demander l'accès à vos données, leur rectification ou leur suppression en écrivant à <a href={`mailto:${site.email}`}>{site.email}</a>. Vous pouvez aussi adresser une réclamation à la CNIL.</p>
+    <h2>Ma sélection</h2><p>La liste de joueurs que vous retenez reste enregistrée sur votre appareil. Elle n'est envoyée à GoalVia Agency que si vous demandez leurs dossiers avec le formulaire.</p>
+    <h2>Vidéos</h2><p>Les vidéos sont hébergées par YouTube. Aucune connexion à YouTube n'a lieu avant que vous lanciez une vidéo. YouTube peut alors recevoir votre adresse IP.</p>
+    <h2>Mesure d'audience</h2><p>Le site et l'application n'utilisent ni outil de mesure d'audience ni cookie publicitaire.</p>
+  </div></section>
+</Base>

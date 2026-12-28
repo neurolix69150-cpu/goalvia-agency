@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-app
+.astro
+.env
+.env.*
+.vercel
+android/app/build
+android/.gradle
+ios/App/Pods
+*.jks
+*.keystore

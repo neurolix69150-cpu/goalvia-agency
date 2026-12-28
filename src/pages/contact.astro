@@ -1,0 +1,44 @@
+---
+import Base from '../layouts/Base.astro';
+import { site, fr } from '../data/site';
+import { joueurs } from '../data/joueurs';
+const roles = [['joueur', 'Joueur'], ['club', 'Club'], ['parent', 'Parent ou représentant légal'], ['partenaire', 'Partenaire'], ['media', 'Média']];
+const postes = ['Gardien de but', 'Défenseur central', 'Latéral droit', 'Latéral gauche', 'Milieu défensif', 'Milieu central', 'Milieu offensif', 'Ailier droit', 'Ailier gauche', 'Avant-centre'];
+const api = import.meta.env.PUBLIC_APP === '1' ? `${site.url}/api/contact` : '/api/contact';
+---
+<Base actif="/contact" titre="Contact | GoalVia Agency" description={fr("Joueur, club ou partenaire : contactez GoalVia Agency par téléphone, par e-mail ou avec le formulaire.")}>
+  <section class="bandeau"><div class="cadre"><h1>Nous contacter</h1><p>{fr('Vous êtes joueur ou vous représentez un club ? Parlons de votre projet.')}</p></div></section>
+  <section class="section"><div class="cadre contact">
+    <aside class="coordonnees">
+      <p><a class="gros" href={site.telephoneLien}>{site.telephone}</a></p>
+      <p><a class="gros mail" href={`mailto:${site.email}`}>{site.email}</a></p>
+      <p>{site.agent}, agent FIFA<br />Licence n° {site.licence}</p>
+      <h2>Mineurs</h2><p>{fr('Joueur de moins de 18 ans : la demande doit être envoyée par un parent ou un représentant légal.')}</p>
+    </aside>
+    <div>
+      <form data-contact action={api} method="post" novalidate>
+        <fieldset class="roles"><legend>{fr('Vous êtes :')}</legend>{roles.map(([v, n], i) => <label><input type="radio" name="profil" value={v} checked={i === 0} /><span>{n}</span></label>)}</fieldset>
+        <p class="dossiers" data-dossiers hidden></p>
+        <input type="hidden" name="joueurs" /><script is:inline type="application/json" data-noms set:html={JSON.stringify(Object.fromEntries(joueurs.map((j) => [j.slug, j.nom])))} />
+        <div class="champs">
+          <label>Nom et prénom (obligatoire)<input name="nom" required autocomplete="name" maxlength="120" /></label>
+          <label>E-mail (obligatoire)<input name="email" type="email" required autocomplete="email" maxlength="200" /></label>
+          <label>Téléphone avec indicatif<input name="telephone" type="tel" autocomplete="tel" placeholder="+33" maxlength="40" /></label>
+        </div>
+        <fieldset class="champs bloc-joueur" data-bloc-joueur><legend data-legende-joueur>Votre profil de joueur</legend>
+          <label>Date de naissance<input name="naissance" type="date" min="1970-01-01" /></label>
+          <label>Poste<select name="poste"><option value="">Choisir</option>{postes.map((p) => <option>{p}</option>)}</select></label>
+          <label>Club actuel<input name="club" maxlength="120" /></label>
+          <label>Lien Transfermarkt ou vidéo<input name="lien" type="url" inputmode="url" placeholder="https://" maxlength="500" /></label>
+          <p class="alerte" data-mineur hidden>{fr('Joueur de moins de 18 ans : la demande doit être envoyée par un parent ou un représentant légal.')} <button type="button" data-passer-parent>Je suis son parent ou représentant légal</button></p>
+        </fieldset>
+        <label>Message (obligatoire)<textarea name="message" rows="7" required maxlength="10000"></textarea></label>
+        <label class="piege" aria-hidden="true">Ne pas remplir<input name="site_web" tabindex="-1" autocomplete="off" /></label>
+        <label class="case"><input type="checkbox" name="accord" required /><span>J'accepte que mes données soient utilisées pour répondre à ma demande. <a href="/confidentialite">Politique de confidentialité</a></span></label>
+        <p class="erreur" role="alert" data-erreur hidden></p>
+        <button class="btn plein" type="submit">Envoyer le message</button>
+      </form>
+      <div class="merci" data-merci tabindex="-1" hidden><p class="grand">Merci, votre message a bien été envoyé. L'équipe GoalVia Agency vous répondra dans les meilleurs délais.</p><a class="btn contour" href="/joueurs">Découvrir nos joueurs</a></div>
+    </div>
+  </div></section>
+</Base>

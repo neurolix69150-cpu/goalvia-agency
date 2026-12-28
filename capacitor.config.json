@@ -1,0 +1,12 @@
+{
+  "appId": "com.goalviaagency.app",
+  "appName": "GoalVia Agency",
+  "webDir": "dist-app",
+  "backgroundColor": "#F8F8F8",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 1200, "backgroundColor": "#F8F8F8", "androidScaleType": "CENTER_CROP" },
+    "StatusBar": { "style": "LIGHT", "backgroundColor": "#F8F8F8", "overlaysWebView": true }
+  }
+}

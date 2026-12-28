@@ -1,0 +1,52 @@
+---
+import { photo } from '../data/photos';
+import { fr } from '../data/site';
+import type { Joueur } from '../data/joueurs';
+interface Props { j: Joueur; page?: boolean }
+const { j, page = false } = Astro.props;
+const src = photo(`joueur-${j.slug}`);
+const H = page ? 'h1' : 'h2';
+const onglets = [['profil', 'Profil'], ...(j.parcours.length ? [['parcours', 'Parcours']] : []), ...(j.videos?.length ? [['videos', 'Vidéos']] : []), ['liens', 'Liens']];
+---
+<div class="fiche" data-slug={j.slug}>
+  <div class="fiche-photo">
+    <div class="fiche-image">{src ? <img src={src} alt={`${j.nom}, ${j.poste.toLowerCase()}`} width="1200" height="1500" /> : <span class="initiales" aria-hidden="true">{j.initiales}</span>}</div>
+    <H class="fiche-nom" id={`nom-${j.slug}`}>{j.nom}</H>
+  </div>
+  <div class="fiche-corps">
+    <div class="onglets" role="tablist" aria-label={`Fiche de ${j.nom}`}>
+      {onglets.map(([id, nom], i) => <button type="button" role="tab" id={`o-${j.slug}-${id}`} aria-controls={`p-${j.slug}-${id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{nom}</button>)}
+    </div>
+    <div class="panneaux">
+      <div role="tabpanel" id={`p-${j.slug}-profil`} aria-labelledby={`o-${j.slug}-profil`}>
+        <p class="fiche-poste">{j.poste}</p>
+        <p class="fiche-meta"><span>{j.nationalite}</span><span data-club={j.slug}>{j.club ?? ''}</span></p>
+        <p>{fr(j.texte)}</p>
+      </div>
+      {j.parcours.length > 0 && <div role="tabpanel" id={`p-${j.slug}-parcours`} aria-labelledby={`o-${j.slug}-parcours`} hidden>
+        <p class="print-titre">Parcours</p>
+        <ul class="parcours">{j.parcours.map((e) => <li>{e}</li>)}</ul>
+      </div>}
+      {j.videos?.length ? <div role="tabpanel" id={`p-${j.slug}-videos`} aria-labelledby={`o-${j.slug}-videos`} class="sans-impression" hidden>
+        {j.videos.map((v) => <button type="button" class="video" data-video={v.id} data-titre={v.titre}><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" /><path d="M19 15v18l15-9z" /></svg><span>{v.titre}</span></button>)}
+        <p class="note">La vidéo se charge depuis YouTube après votre clic.</p>
+      </div> : null}
+      <div role="tabpanel" id={`p-${j.slug}-liens`} aria-labelledby={`o-${j.slug}-liens`} class="sans-impression" hidden>
+        <ul class="liens">
+          <li><a href={j.transfermarkt} target="_blank" rel="noopener">Fiche Transfermarkt de {j.nom}</a></li>
+          {j.videos?.map((v) => <li><a href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener">Vidéo sur YouTube : {v.titre}</a></li>)}
+          {!page && <li><a href={`/joueurs/${j.slug}`}>Page complète, à imprimer ou à envoyer</a></li>}
+        </ul>
+      </div>
+    </div>
+    <div class="fiche-actions">
+      <a class="btn plein" href={j.transfermarkt} target="_blank" rel="noopener">Voir sur Transfermarkt</a>
+      <a class="btn contour" href={`/contact?profil=club&joueurs=${j.slug}`}>Demander son dossier</a>
+      <div class="actions-texte">
+        <button type="button" data-selection={j.slug} data-texte aria-pressed="false">Ajouter à ma sélection</button>
+        <button type="button" data-partager={j.slug} data-nom={j.nom}>Partager</button>
+        {page && <button type="button" data-imprimer class="web-seul">Imprimer la fiche</button>}
+      </div>
+    </div>
+  </div>
+</div>

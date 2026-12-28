@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GoalVia Agency</string>
+    <string name="title_activity_main">GoalVia Agency</string>
+    <string name="package_name">com.goalviaagency.app</string>
+    <string name="custom_url_scheme">com.goalviaagency.app</string>
+</resources>

@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import Carte from '../components/Carte.astro';
+import Fiches from '../components/Fiches.astro';
+import { joueurs, lignes } from '../data/joueurs';
+import { fr } from '../data/site';
+---
+<Base actif="/joueurs" titre="Nos joueurs | GoalVia Agency" description={fr("Les footballeurs accompagnés par GoalVia Agency : poste, nationalité et lien vers leur fiche Transfermarkt.")}>
+  <section class="bandeau"><div class="cadre"><h1>Des talents. Des projets.</h1><p>Découvrez les footballeurs représentés et accompagnés par GoalVia Agency.</p></div></section>
+  <section class="section liste-joueurs"><div class="cadre">
+    <div class="filtres">
+      <div class="categories" role="group" aria-label="Filtrer par poste"><button type="button" data-poste="tous" aria-pressed="true">Tous</button>{lignes.map((l) => <button type="button" data-poste={l.id} aria-pressed="false">{l.nom}</button>)}</div>
+      <div class="options"><label class="case"><input type="checkbox" data-libres /> Joueurs libres</label>
+      <div class="vues" role="group" aria-label="Affichage"><button type="button" data-vue="cartes" aria-pressed="true">Cartes</button><button type="button" data-vue="terrain" aria-pressed="false">Terrain</button></div></div>
+    </div>
+    <p class="resultat" aria-live="polite" data-resultat>12 joueurs</p>
+    <div class="grille" data-cartes>{joueurs.map((j) => <Carte j={j} niveau="h2" />)}</div>
+    <div class="terrain" data-terrain hidden>
+      <svg viewBox="0 0 68 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 1h66v98H1zM1 50h66M14 1v15h40V1M25 1v5h18V1M14 99V84h40v15M25 99v-5h18v5" vector-effect="non-scaling-stroke" /><ellipse cx="34" cy="50" rx="9" ry="8.700" vector-effect="non-scaling-stroke" /></svg>
+      {joueurs.map((j) => <a href={`/joueurs/${j.slug}`} data-fiche={j.slug} data-ligne={j.ligne} data-libre={j.libre ? '1' : '0'} style={`left:${j.terrain[0]}%;top:${j.terrain[1]}%`}><b aria-hidden="true">{j.initiales}</b><span>{j.nom}</span></a>)}
+    </div>
+    <p class="vide" data-vide hidden>Aucun joueur libre à ce poste pour le moment. <a href="/contact?profil=club">Dites-nous quel profil vous cherchez.</a></p>
+  </div></section>
+  <Fiches liste={joueurs} />
+</Base>

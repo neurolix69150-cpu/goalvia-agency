@@ -1,0 +1,26 @@
+name: Application Android
+on: { workflow_dispatch: {}, push: { branches: [main] } }
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env: { CLE: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}', MDP: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm run app:sync
+      - name: APK à installer directement sur un téléphone
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: GoalVia-Android-test, path: android/app/build/outputs/apk/debug/app-debug.apk }
+      - name: Fichier signé pour Google Play
+        if: ${{ env.CLE != '' }}
+        working-directory: android
+        run: |
+          echo "$CLE" | base64 -d > "$RUNNER_TEMP/goalvia.jks"
+          ./gradlew bundleRelease -PversionCode=${{ github.run_number }} -Pandroid.injected.signing.store.file="$RUNNER_TEMP/goalvia.jks" -Pandroid.injected.signing.store.password="$MDP" -Pandroid.injected.signing.key.alias=goalvia -Pandroid.injected.signing.key.password="$MDP"
+      - uses: actions/upload-artifact@v4
+        with: { name: GoalVia-Google-Play, path: android/app/build/outputs/bundle/release/app-release.aab, if-no-files-found: ignore }

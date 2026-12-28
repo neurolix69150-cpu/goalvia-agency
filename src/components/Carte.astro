@@ -1,0 +1,18 @@
+---
+import { photo } from '../data/photos';
+import type { Joueur } from '../data/joueurs';
+interface Props { j: Joueur; niveau?: 'h2' | 'h3' }
+const { j, niveau: H = 'h3' } = Astro.props;
+const src = photo(`joueur-${j.slug}`);
+---
+<article class="carte" data-joueur={j.slug} data-ligne={j.ligne} data-libre={j.libre ? '1' : '0'}>
+  <a class="carte-lien" href={`/joueurs/${j.slug}`} data-fiche={j.slug}>
+    <span class="carte-photo">
+      {src ? <img src={src} alt={`${j.nom}, ${j.poste.toLowerCase()}`} width="1200" height="1500" loading="lazy" decoding="async" /> : <span class="initiales" aria-hidden="true">{j.initiales}</span>}
+      <svg class="mini-terrain" viewBox="0 0 20 28" aria-hidden="true"><path d="M1 1h18v26H1zM1 14h18M6 1v4h8V1M6 27v-4h8v4" /><circle cx={1 + j.terrain[0] * .18} cy={1 + j.terrain[1] * .26} r="2.1" /></svg>
+    </span>
+    <H class="carte-nom">{j.nom}</H>
+    <p class="carte-info"><span>{j.poste}</span><span data-club={j.slug}>{j.club ?? ''}</span></p>
+  </a>
+  <button class="etoile" type="button" data-selection={j.slug} aria-pressed="false" aria-label={`Ajouter ${j.nom} à ma sélection`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" /></svg></button>
+</article>

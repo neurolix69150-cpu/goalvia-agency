@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import { fr } from '../data/site';
+const valeurs = [['Proximité', "Un contact direct avec l'agent, du premier échange à la signature."], ['Transparence', 'Chaque proposition et chaque clause sont expliquées au joueur.'], ['Exigence', "Un projet sportif réaliste, fondé sur l'observation et l'analyse."]];
+---
+<Base actif="/agence" titre="L'agence | GoalVia Agency" description="Découvrez GoalVia Agency, agence de représentation de footballeurs dirigée par Mehdi Hebbar, agent licencié FIFA.">
+  <section class="bandeau"><div class="cadre"><h1>L'agence</h1><p>{fr("GoalVia Agency est une agence de représentation de footballeurs dirigée par Mehdi Hebbar, agent licencié FIFA. Elle réunit une direction, une cellule de scouting et des recruteurs autour d'un même objectif : placer chaque joueur dans le bon projet, au bon moment.")}</p></div></section>
+  <section class="section"><div class="cadre deux">
+    <div><h2>Notre méthode</h2><p>Une carrière se construit avec méthode. Avant toute démarche, nous étudions le profil du joueur, sa situation contractuelle et ses ambitions. Nous définissons ensuite avec lui les championnats et les clubs qui correspondent à son niveau et à sa progression.</p></div>
+    <div><h2>Notre suivi</h2><p>Nous accompagnons des joueurs de plusieurs nationalités, du jeune professionnel au joueur confirmé. Chacun dispose d'un interlocuteur direct, d'une information claire sur ses contrats et d'un suivi régulier.</p></div>
+  </div></section>
+  <section class="section pale"><div class="cadre"><h2>Nos valeurs</h2><dl class="valeurs">{valeurs.map(([n, t]) => <div><dt>{n}</dt><dd>{t}</dd></div>)}</dl></div></section>
+  <section class="section appel"><div class="cadre"><h2>Rencontrez ceux qui suivent nos joueurs.</h2><div class="boutons"><a class="btn plein" href="/equipe">Voir toute l'équipe</a><a class="btn contour" href="/services">Voir nos services</a></div></div></section>
+</Base>
