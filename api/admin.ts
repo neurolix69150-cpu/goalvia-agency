@@ -1,5 +1,5 @@
 // Espace admin. Toutes les actions passent ici ; seules « etat », « connexion » et « inscription » marchent sans être connecté.
-import { base } from '../serveur/base.js';
+import { base, dansLesTemps } from '../serveur/base.js';
 import { adresseIp, chiffrerMotDePasse, empreinte, jeton, memeSite, reponse, verifierMotDePasse } from '../serveur/http.js';
 import { ICONES, LEGAL_REQUIS, Refus, joueur, membre, reglages, service, slugifier, texte, typeImage } from '../serveur/regles.js';
 import { statistiques } from '../serveur/visites.js';
@@ -7,7 +7,9 @@ import lieux from '../serveur/lieux.js';
 type Sql = NonNullable<ReturnType<typeof base>>;
 /** Lien de publication Vercel : collé dans Réglages, ou variable DEPLOY_HOOK_URL. Jamais renvoyé au navigateur. */
 const crochet = async (sql: Sql): Promise<string | null> => (await sql`select valeur from goalvia.reglages where cle = 'crochet'`)[0]?.valeur ?? process.env.DEPLOY_HOOK_URL ?? null;
-type Compte = { id: number; email: string; nom: string };
+type Compte = { id: number; email: string; nom: string; protege: boolean };
+/** Le superadmin (premier compte créé) gère seul les accès. Personne ne peut l'effacer ni changer son mot de passe. */
+const superadmin = (moi: Compte) => { if (!moi.protege) refuser('Seul le superadmin peut gérer les accès.'); };
 const COOKIE = '__Host-goalvia', JOURS = 30, GENRES: Record<string, (d: any) => object> = { joueurs: (d) => joueur(d, lieux), equipe: membre, services: service };
 const PREFIXE: Record<string, string> = { joueurs: 'joueur', equipe: 'equipe' };
 const refuser = (m: string): never => { throw new Refus(m); };
@@ -15,7 +17,7 @@ const poser = (v: string, age: number) => ({ 'Set-Cookie': `${COOKIE}=${v}; Path
 
 async function qui(sql: Sql, req: Request): Promise<Compte | null> {
   const j = (req.headers.get('cookie') || '').match(new RegExp(`(?:^|; )${COOKIE}=([\\w-]{43})`))?.[1]; if (!j) return null;
-  const [c] = await sql`select c.id, c.email, c.nom from goalvia.sessions s join goalvia.comptes c on c.id = s.compte where s.jeton = ${empreinte(j)} and s.expire > now()`;
+  const [c] = await sql`select c.id, c.email, c.nom, c.protege from goalvia.sessions s join goalvia.comptes c on c.id = s.compte where s.jeton = ${empreinte(j)} and s.expire > now()`;
   return (c as unknown as Compte) ?? null;
 }
 async function ouvrirSession(sql: Sql, req: Request, compte: number) {
@@ -32,7 +34,7 @@ const adresse = (v: unknown) => { const s = String(v || '').trim().toLowerCase()
 async function toutLire(sql: Sql, moi: Compte) {
   const [elements, [r], photos, comptes, [m], [d], liens] = await Promise.all([
     sql`select genre, slug, visible, donnees from goalvia.elements order by ordre, slug`, sql`select valeur from goalvia.reglages where cle = 'general'`,
-    sql`select nom, extract(epoch from maj)::bigint::text v from goalvia.photos`, sql`select id, nom, email, vu from goalvia.comptes order by id`,
+    sql`select nom, extract(epoch from maj)::bigint::text v from goalvia.photos`, sql`select id, nom, email, vu, protege from goalvia.comptes order by id`,
     sql`select count(*)::int n from goalvia.messages where etat = 'nouveau'`, sql`select valeur from goalvia.reglages where cle = 'modifie'`,
     sql`select l.code, l.nom, l.cible, count(distinct v.visiteur)::int visiteurs, count(v.id) filter (where v.type in ('page', 'fiche'))::int pages, max(v.quand) dernier from goalvia.liens l left join goalvia.visites v on v.source = 'lien:' || l.code group by l.code order by l.cree desc`,
   ]);
@@ -109,14 +111,16 @@ async function agir(sql: Sql, req: Request, moi: Compte, a: string, d: any): Pro
     case 'supprimer-lien': await sql`delete from goalvia.liens where code = ${String(d.code || '')}`; return {};
     case 'journal': return { journal: await sql`select quand, qui, quoi from goalvia.journal order by id desc limit 60` };
     case 'inviter': {
+      superadmin(moi);
       const cible = Number(d.compte) || null, nom = cible ? '' : texte(d.nom, 'Nom', 80, true), j = jeton();
       if (cible && !(await sql`select 1 from goalvia.comptes where id = ${cible}`).length) refuser('Ce compte n\'existe plus.');
       await sql`insert into goalvia.invitations(jeton, compte, nom, expire) values(${empreinte(j)}, ${cible}, ${nom}, now() + interval '7 days')`;
       await noterAction(sql, moi, cible ? 'a créé un lien de nouveau mot de passe' : `a invité ${nom}`); return { jeton: j };
     }
     case 'supprimer-compte': {
+      superadmin(moi);
       const id = Number(d.id) || 0; if (id === moi.id) refuser('Tu ne peux pas supprimer ton propre compte.');
-      const [x] = await sql`delete from goalvia.comptes where id = ${id} returning nom`; if (x) await noterAction(sql, moi, `a retiré l'accès de ${x.nom}`); return {};
+      const [x] = await sql`delete from goalvia.comptes where id = ${id} and not protege returning nom`; if (x) await noterAction(sql, moi, `a retiré l'accès de ${x.nom}`); return {};
     }
     case 'mot-de-passe': {
       await freiner(sql, [[`mdp:${moi.id}`, 8]]);
@@ -129,7 +133,10 @@ async function agir(sql: Sql, req: Request, moi: Compte, a: string, d: any): Pro
   return refuser('Action inconnue.');
 }
 
-export async function GET(req: Request) {
+export const GET = (req: Request) => dansLesTemps(lire(req)).catch(enPanne);
+export const POST = (req: Request) => dansLesTemps(ecrire(req)).catch(enPanne);
+const enPanne = (e: Error) => { console.error('Admin', e.message); return reponse(500, { erreur: 'La base ne répond pas. Réessaie dans un instant.' }, null); };
+async function lire(req: Request) {
   const sql = base(), u = new URL(req.url, 'http://x'), a = u.searchParams.get('a');
   if (!sql) return reponse(503, { erreur: 'La base de données n\'est pas encore branchée.' }, null);
   try {
@@ -143,7 +150,7 @@ export async function GET(req: Request) {
     return reponse(404, { erreur: 'Inconnu.' }, null);
   } catch (e) { console.error('Admin', (e as Error).message); return reponse(500, { erreur: 'Le serveur ne répond pas. Réessaie dans un instant.' }, null); }
 }
-export async function POST(req: Request) {
+async function ecrire(req: Request) {
   if (!memeSite(req)) return reponse(403, { erreur: 'Origine refusée.' }, null);
   const sql = base(), u = new URL(req.url, 'http://x'), a = u.searchParams.get('a') || '';
   if (!sql) return reponse(503, { erreur: 'La base de données n\'est pas encore branchée.' }, null);
@@ -178,7 +185,7 @@ export async function POST(req: Request) {
         if (!(await t`delete from goalvia.invitations where jeton = ${e} returning 1`).length) refuser('Ce lien a déjà servi.');
         if (i.compte) { await t`update goalvia.comptes set mdp = ${mdp} where id = ${i.compte}`; await t`delete from goalvia.sessions where compte = ${i.compte}`; return i.compte as number; }
         if ((await t`select 1 from goalvia.comptes where email = ${email}`).length) refuser('Un compte existe déjà avec cet e-mail. Connecte-toi.');
-        return (await t`insert into goalvia.comptes(email, nom, mdp) values(${email}, ${nom}, ${mdp}) returning id`)[0].id as number;
+        return (await t`insert into goalvia.comptes(email, nom, mdp, protege) values(${email}, ${nom}, ${mdp}, not exists (select 1 from goalvia.comptes where protege)) returning id`)[0].id as number;
       });
       return ouvrirSession(sql, req, id);
     }

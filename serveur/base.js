@@ -17,8 +17,15 @@ export function base() {
   const a = adresseBase(); if (!a) return null;
   return (client ??= connecter(a));
 }
+/** Rend toujours une réponse : au-delà du délai, on abandonne la connexion bloquée et la suivante repart de zéro.
+ * @template T @param {Promise<T>} travail @returns {Promise<T>} */
+export function dansLesTemps(travail, ms = 15_000) {
+  let m; const trop = new Promise((_, non) => { m = setTimeout(() => { const c = client; client = null; c?.end({ timeout: 1 }).catch(() => {}); non(new Error('base trop lente')); }, ms); });
+  return Promise.race([travail, trop]).finally(() => clearTimeout(m));
+}
+// max_pipeline 1 : le répartiteur de Supabase se bloque si plusieurs requêtes partent d'un coup sur une même connexion.
 /** @param {string} a */
-export const connecter = (a) => postgres(a, { ssl: /@(localhost|127\.0\.0\.1)/.test(a) ? false : 'require', prepare: false, max: process.env.BASE_MAX ? Number(process.env.BASE_MAX) : 3, idle_timeout: 20, connect_timeout: 10, onnotice: () => {} });
+export const connecter = (a) => postgres(a, { ssl: /@(localhost|127\.0\.0\.1)/.test(a) ? false : 'require', prepare: false, max_pipeline: 1, queue_timeout: 10, max: process.env.BASE_MAX ? Number(process.env.BASE_MAX) : 5, idle_timeout: 20, connect_timeout: 10, onnotice: () => {} });
 
 /** Crée ou complète les tables. Peut être relancé sans risque. */
 export async function preparer(sql) {
@@ -28,6 +35,8 @@ create table if not exists goalvia.elements(genre text not null, slug text not n
 create table if not exists goalvia.reglages(cle text primary key, valeur jsonb not null, maj timestamptz not null default now());
 create table if not exists goalvia.photos(nom text primary key, type text not null, donnees bytea not null, maj timestamptz not null default now());
 create table if not exists goalvia.comptes(id serial primary key, email text not null unique, nom text not null, mdp text not null, cree timestamptz not null default now(), vu timestamptz);
+alter table goalvia.comptes add column if not exists protege boolean not null default false;
+update goalvia.comptes set protege = true where id = (select min(id) from goalvia.comptes) and not exists (select 1 from goalvia.comptes where protege);
 create table if not exists goalvia.invitations(jeton text primary key, compte int references goalvia.comptes on delete cascade, nom text not null default '', expire timestamptz not null);
 create table if not exists goalvia.sessions(jeton text primary key, compte int not null references goalvia.comptes on delete cascade, expire timestamptz not null);
 create table if not exists goalvia.tentatives(cle text not null, quand timestamptz not null default now());
