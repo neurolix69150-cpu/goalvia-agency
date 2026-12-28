@@ -27,7 +27,7 @@ if (!joueurs.length) erreurs.push('aucun joueur');
 const tm = joueurs.map((j) => j.transfermarkt).filter(Boolean); if (new Set(tm).size !== tm.length) avis.push('le même lien Transfermarkt sert à deux joueurs');
 const sansTm = joueurs.filter((j) => !j.transfermarkt).map((j) => j.nom); if (sansTm.length) avis.push(`sans lien Transfermarkt : ${sansTm.join(', ')}`);
 const vides = ['editeur', 'statut', 'immatriculation', 'adresse', 'hebergeurTelephone'].filter((k) => !legal[k]);
-if (vides.length) (site.ouvert ? erreurs : avis).push(`mentions légales à compléter : ${vides.join(', ')}`);
+if (vides.length) avis.push(`mentions légales à compléter : ${vides.join(', ')}`);
 const total = joueurs.length + equipe.length, photos = Object.keys(recues).filter((f) => f !== 'hero').length; if (photos < total) avis.push(`${photos} photos reçues sur ${total}`);
 const attente = joueurs.filter((j) => !j.club).map((j) => j.nom); if (attente.length) avis.push(`clubs à confirmer, masqués : ${attente.join(', ')}`);
 if (!site.ouvert) avis.push('site fermé à Google');

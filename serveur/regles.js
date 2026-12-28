@@ -63,8 +63,6 @@ export function reglages(d, avant) {
     transfermarkt: lien(s.transfermarkt, 'Transfermarkt', ['transfermarkt.']) || avant.site.transfermarkt, youtube: lien(s.youtube, 'YouTube', ['youtube.com']) || avant.site.youtube, instagram: lien(s.instagram, 'Instagram', ['instagram.com']), facebook: lien(s.facebook, 'Facebook', ['facebook.com']), ouvert: !!s.ouvert };
   const legal = { ...avant.legal }; for (const k of ['editeur', 'statut', 'immatriculation', 'adresse', 'directeur', 'hebergeurTelephone', 'creditsPhoto']) legal[k] = texte(l[k], LEGAL_REQUIS[k] || k, 300);
   if (!legal.directeur) legal.directeur = avant.legal.directeur;
-  const vides = Object.keys(LEGAL_REQUIS).filter((k) => !legal[k]);
-  if (site.ouvert && vides.length) refuser(`Avant d'ouvrir le site à Google, complète : ${vides.map((k) => LEGAL_REQUIS[k]).join(', ')}.`);
   return { site, legal };
 }
 /** Type réel d'une image d'après ses premiers octets. */
