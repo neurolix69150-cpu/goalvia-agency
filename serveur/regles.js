@@ -5,11 +5,11 @@ const refuser = (m) => { throw new Refus(m); };
 export const slugifier = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70);
 export const initiales = (s) => { const m = s.trim().split(/[\s-]+/).filter(Boolean); return ((m[0]?.[0] || '') + (m.length > 1 ? m[1][0] : m[0]?.[1] || '')).toUpperCase(); };
 
-export function texte(v, nom, max, obligatoire = false) {
+export function texte(v, nom, max, obligatoire = false, gmailAdmis = false) {
   const s = typeof v === 'string' ? v.replace(/\r/g, '').trim() : '';
   if (!s) return obligatoire ? refuser(`Remplis « ${nom} ».`) : '';
   if (s.length > max) refuser(`« ${nom} » est trop long (${max} caractères au maximum).`);
-  if (/gmail/i.test(s)) refuser(`« ${nom} » contient une adresse Gmail : elle ne doit pas apparaître sur le site.`);
+  if (!gmailAdmis && /gmail/i.test(s)) refuser(`« ${nom} » contient une adresse Gmail. Mets-la plutôt dans Réglages, « E-mail affiché ».`);
   if (/\[[^\]]*\]|lorem ipsum/i.test(s)) refuser(`« ${nom} » contient un texte entre crochets à remplacer.`);
   if (/Goalvia|GOALVIA|Goal Via/.test(s)) refuser(`Dans « ${nom} », écris « GoalVia Agency » avec un V majuscule.`);
   return s;
@@ -56,7 +56,7 @@ export function service(d) {
 }
 export const LEGAL_REQUIS = { editeur: 'Éditeur', statut: 'Statut juridique', immatriculation: "Numéro d'immatriculation", adresse: 'Adresse', hebergeurTelephone: "Téléphone de l'hébergeur" };
 export function reglages(d, avant) {
-  const s = d.site || {}, l = d.legal || {}, tel = texte(s.telephone, 'Téléphone', 40, true), email = texte(s.email, 'E-mail', 120, true);
+  const s = d.site || {}, l = d.legal || {}, tel = texte(s.telephone, 'Téléphone', 40, true), email = texte(s.email, 'E-mail', 120, true, true);
   if (!/^\+?[\d ().-]{6,}$/.test(tel)) refuser('Le téléphone doit contenir seulement des chiffres et des espaces.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) refuser("L'e-mail n'est pas valide.");
   const site = { ...avant.site, email, telephone: tel, telephoneLien: `tel:${tel.replace(/[^\d+]/g, '')}`, agent: texte(s.agent, "Nom de l'agent", 80, true), licence: texte(s.licence, 'Licence', 40, true),

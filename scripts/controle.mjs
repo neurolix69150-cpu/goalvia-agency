@@ -5,10 +5,12 @@ const d = process.argv[2] || 'dist', erreurs = [], avis = [];
 const parcourir = (x) => readdirSync(x, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? parcourir(join(x, e.name)) : [join(x, e.name)]));
 const pages = parcourir(d).filter((f) => f.endsWith('.html'));
 const existe = (p) => p === '/' || existsSync(join(d, p)) || existsSync(join(d, `${p}.html`));
+// L'e-mail choisi dans Réglages est admis, même en Gmail. Toute autre adresse Gmail bloque la mise en ligne.
+const emailAdmis = JSON.parse(readFileSync('src/data/contenu.json', 'utf8')).reglages.site.email;
 for (const f of pages) {
   const h = readFileSync(f, 'utf8'), visible = h.replace(/<(script|style|template)[\s\S]*?<\/\1>/g, ''), txt = visible.replace(/<[^>]+>/g, ' ');
   const e = (m) => erreurs.push(`${f} : ${m}`);
-  if (/gmail/i.test(h)) e('adresse Gmail');
+  if (/gmail/i.test(h.replaceAll(emailAdmis, ''))) e('adresse Gmail');
   if (/lorem ipsum|\[[A-Za-zÀ-ÿ][^\]]*\]/i.test(txt)) e('texte de remplissage ou entre crochets');
   if (/Goalvia|GOALVIA|Goal Via/.test(txt)) e('nom de l\'agence mal écrit');
   if ((visible.match(/<h1[\s>]/g) || []).length !== 1) e('il faut un seul grand titre');
