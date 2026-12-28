@@ -5,7 +5,7 @@ import { feature } from 'topojson-client';
 import land from 'world-atlas/land-50m.json';
 import { joueurs, lieux } from '../data/joueurs';
 const W = 760, HT = 860;
-const proj = geoMercator().fitExtent([[40, 60], [W - 70, HT - 50]], { type: 'MultiPoint', coordinates: [[-14, -27], [38, 56]] } as any).clipExtent([[-1100, -60], [W + 500, HT + 80]]);
+const proj = geoMercator().fitExtent([[40, 60], [W - 70, HT - 50]], { type: 'MultiPoint', coordinates: [[-14, -27], [38, 60.5]] } as any).clipExtent([[-1100, -60], [W + 500, HT + 80]]);
 const terre = geoPath(proj).digits(0)(feature(land as any, (land as any).objects.land) as any)!;
 const pt = (n: string) => proj(lieux[n])!;
 const f = (n: number) => n.toFixed(1);
@@ -31,7 +31,7 @@ const decal: Record<string, number> = { Marseille: 14, Lyon: 0, Sousse: 12, Béj
     {routes.map((r, i) => (
       <g class:list={['route', { actif: i === 0 }]} data-route={i}>
         {r.d.map((d, n) => <path d={d} pathLength="1" style={`--n:${n}`} />)}
-        {r.j.trajet.map((l, n) => { const [x, y] = pt(l); const g = gauche.has(l); return <g class="etape" style={`--n:${n}`}><circle cx={f(x)} cy={f(y)} r={n === r.j.trajet.length - 1 ? 8 : 5} /><text x={f(x + (g ? -13 : 13))} y={f(y + 5 + (decal[l] ?? 0))} text-anchor={g ? 'end' : 'start'}>{l}</text></g>; })}
+        {r.j.trajet.map((l, n) => { const [x, y] = pt(l); const g = gauche.has(l) || lieux[l][0] < -10; return <g class="etape" style={`--n:${n}`}><circle cx={f(x)} cy={f(y)} r={n === r.j.trajet.length - 1 ? 8 : 5} /><text x={f(x + (g ? -13 : 13))} y={f(y + 5 + (decal[l] ?? 0))} text-anchor={g ? 'end' : 'start'}>{l}</text></g>; })}
       </g>
     ))}
   </svg>
