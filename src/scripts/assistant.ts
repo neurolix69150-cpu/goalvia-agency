@@ -3,7 +3,7 @@ type Outils = { h: (b: string, a?: Record<string, any>, ...e: any[]) => any; dir
 type Photo = { image: ImageBitmap; url: string; envoi: string };
 const NOMS: Record<string, string> = { nom: 'Nom', poste: 'Poste', ligne: 'Catégorie', nationalite: 'Nationalité', club: 'Club', libre: 'Joueur libre', vedette: 'Sur l\'accueil', texte: 'Présentation', parcours: 'Parcours', trajet: 'Étapes sur la carte', transfermarkt: 'Transfermarkt', videos: 'Vidéos', visible: 'Visible sur le site', role: 'Rôle', groupe: 'Groupe' };
 const GENRE: Record<string, string> = { joueurs: 'joueur', equipe: 'membre', services: 'service' }, PREFIXE: Record<string, string> = { joueurs: 'joueur', equipe: 'equipe' };
-let fil: { moi: boolean; texte: string }[] = [], photos: Photo[] = [], brouillon = '', occupe = false;
+let questions: string[] = [], photos: Photo[] = [], brouillon = '', occupe = false;
 
 export async function vueAssistant(zone: HTMLElement, o: Outils) {
   const { h, dire, essayer } = o;
@@ -13,27 +13,27 @@ export async function vueAssistant(zone: HTMLElement, o: Outils) {
     const d = await r.json().catch(() => ({})); if (!r.ok) { if (r.status === 401) o.sessionFinie(); throw new Error(d.erreur || (r.status === 413 ? 'Trop de photos d\'un coup. Envoie-les en deux fois.' : 'L\'assistant a mis trop de temps. Réessaie avec moins de choses à la fois.')); }
     return d;
   };
-  const discussion = h('div', { class: 'fil', 'aria-live': 'polite' }), apercus = h('div', { class: 'apercus' }), attente = h('section', { class: 'bloc' }), aFaire = h('section', { class: 'bloc' }), reglage = h('section', { class: 'bloc' });
+  const retour = h('div', { class: 'retour', 'aria-live': 'polite' }), apercus = h('div', { class: 'apercus' }), attente = h('section', { class: 'bloc' }), aFaire = h('section', { class: 'bloc' }), reglage = h('section', { class: 'bloc' });
   const texte = h('textarea', { rows: 4, maxlength: 6000, 'aria-label': 'Ta demande', placeholder: 'Exemple : mets cette photo pour Mamady Oulare, Ibrahima Condé a signé à l\'AS Kaloum, et corrige le texte de Jude.', value: brouillon, oninput: () => { brouillon = texte.value; } });
   const envoyer = h('button', { type: 'submit', class: 'btn' }, 'Envoyer');
-  const montrerFil = () => discussion.replaceChildren(...fil.map((m) => h('p', { class: m.moi ? 'moi' : null }, m.texte)), ...(occupe ? [h('p', { class: 'pense' }, h('i', { class: 'rond tourne' }), 'Je prépare les changements…')] : []));
+  const montrerRetour = () => retour.replaceChildren(...(occupe ? [h('p', { class: 'pense' }, h('i', { class: 'rond tourne' }), 'Préparation des changements…')] : questions.length ? [h('strong', {}, 'À préciser, puis renvoie :'), h('ul', {}, questions.map((q) => h('li', {}, q)))] : []));
   const montrerPhotos = () => apercus.replaceChildren(...photos.map((p, i) => h('figure', {}, h('img', { src: p.url, alt: `Photo ${i + 1}` }), h('button', { type: 'button', class: 'croix', 'aria-label': `Retirer la photo ${i + 1}`, onclick: () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); montrerPhotos(); } }, '×'))));
   const fichier = h('input', { type: 'file', multiple: true, accept: 'image/jpeg,image/png,image/webp', class: 'cache', onchange: () => essayer(async () => { const l = [...fichier.files]; fichier.value = ''; for (const f of l) { if (photos.length >= 4) { dire('Quatre photos au maximum par demande.', true); break; } photos.push(await preparer(f)); } montrerPhotos(); }) });
   const formulaire = h('form', { onsubmit: (e: SubmitEvent) => { e.preventDefault(); if (occupe) return; if (!texte.value.trim() && !photos.length) return dire('Écris ta demande ou ajoute une photo.', true); lancer(); } }, texte, apercus, h('div', { class: 'boutons' }, envoyer, h('label', { class: 'btn clair' }, fichier, 'Ajouter des photos')));
 
   async function lancer() {
-    const demande = texte.value.trim(), jointes = [...photos], historique = fil.slice(-8);
-    fil.push({ moi: true, texte: demande || 'Voici des photos.' }); occupe = true; envoyer.disabled = true; montrerFil();
+    const demande = texte.value.trim(), jointes = [...photos];
+    questions = []; occupe = true; envoyer.disabled = true; montrerRetour();
     try {
-      const r = await appel('demander', { texte: demande, images: jointes.map((p) => p.envoi), historique });
+      const r = await appel('demander', { texte: demande, images: jointes.map((p) => p.envoi) });
       const rates: string[] = [];
       for (const c of r.creees) if (c.photo) try { await appel(`photo&id=${c.id}`, undefined, await recadrer(jointes[c.photo - 1].image, c)); } catch (e) { rates.push((e as Error).message); await appel('refuser', { ids: [c.id] }).catch(() => {}); }
-      // Les photos non utilisées restent jointes : la réponse à une question suffit pour les ranger.
+      // Les photos non utilisées et la demande restent là s'il manque une information.
       const prises = new Set(r.creees.map((c: any) => c.photo).filter(Boolean)); jointes.forEach((p, i) => { if (prises.has(i + 1)) { URL.revokeObjectURL(p.url); photos = photos.filter((x) => x !== p); } });
-      brouillon = ''; texte.value = '';
-      fil.push({ moi: false, texte: [r.reponse, ...r.questions.map((q: string) => `• ${q}`), r.creees.length ? `${r.creees.length} changement${r.creees.length > 1 ? 's' : ''} à valider ci-dessous.` : ''].filter(Boolean).join('\n') || 'Je n\'ai rien trouvé à changer.' });
+      questions = r.questions; if (!questions.length) { brouillon = ''; texte.value = ''; }
+      if (!rates.length) dire(r.creees.length ? `${r.creees.length} changement${r.creees.length > 1 ? 's' : ''} à valider.` : questions.length ? 'Il manque une information.' : 'Aucun changement trouvé.', !r.creees.length);
       if (rates.length) dire(rates[0], true);
-    } catch (e) { fil.pop(); dire((e as Error).message, true); }
+    } catch (e) { dire((e as Error).message, true); }
     finally { occupe = false; envoyer.disabled = false; }
     if (o.actif()) await o.recharger().catch((e) => dire(e.message, true)); // redessine l'onglet et le compteur du menu
   }
@@ -58,12 +58,16 @@ export async function vueAssistant(zone: HTMLElement, o: Outils) {
     attente.replaceChildren(h('div', { class: 'tete' }, h('h3', {}, l.length ? `À valider (${l.length})` : 'À valider'), bons.length > 1 && h('button', { type: 'button', class: 'btn clair', onclick: (ev: Event) => essayer(() => valider('accepter', bons.map((p: any) => p.id)), ev.currentTarget as HTMLButtonElement) }, 'Tout accepter') || ''), l.length ? h('ul', { class: 'propositions' }, l.map(carte)) : h('p', { class: 'aide' }, 'Rien à valider. Écris une demande au-dessus.'));
     const manques = manquants(D), sansReponse = D.nouveaux;
     aFaire.replaceChildren(h('h3', {}, 'À compléter'), manques.length || sansReponse ? h('ul', { class: 'manques' }, sansReponse > 0 && h('li', {}, h('button', { type: 'button', onclick: () => o.aller('messages') }, h('strong', {}, 'Messages'), h('span', {}, `${sansReponse} sans réponse`))), manques.map((m) => h('li', {}, h('button', { type: 'button', onclick: () => o.ouvrirFiche(m.genre, m.e) }, h('strong', {}, m.e.nom), h('span', {}, m.quoi.join(', ')))))) : h('p', { class: 'aide' }, 'Toutes les fiches visibles sont complètes.'));
-    const choix = h('select', { onchange: () => essayer(async () => { await appel('modele', { modele: choix.value }); dire('IA changée.'); }) }, e.modeles.map(([id, n]: string[]) => h('option', { value: id, selected: id === e.modele }, n)));
-    reglage.replaceChildren(h('h3', {}, 'Réglage de l\'IA'), h('label', {}, h('span', {}, 'IA utilisée'), choix, h('small', {}, 'Si elle ne répond pas, une autre prend le relais.')), h('p', { class: 'aide' }, `${e.utilisees} demande${e.utilisees > 1 ? 's' : ''} sur ${e.limite} ces dernières 24 heures. ${e.relecture ? `Dernière relecture : ${o.quand(e.relecture)}.` : 'Aucune relecture pour le moment.'}`),
-      h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'btn clair', onclick: (ev: Event) => essayer(async () => { const r = await appel('relire', {}); dire(r.proposees ? `${r.proposees} correction${r.proposees > 1 ? 's' : ''} proposée${r.proposees > 1 ? 's' : ''}.` : 'Rien à corriger.'); await o.recharger(); }, ev.currentTarget as HTMLButtonElement) }, 'Relire les fiches maintenant')), h('p', { class: 'aide' }, 'Chaque matin, l\'assistant relit seul les fiches qui ont changé. Les messages reçus ne sont jamais envoyés à l\'IA.'));
+    const cle = h('input', { type: 'password', autocomplete: 'off', required: true, placeholder: 'Colle ta clé ici', 'aria-label': 'Clé Gemini' }), bCle = h('button', { type: 'submit', class: 'btn' }, 'Brancher');
+    const formCle = e.gereCle && h('form', { class: 'enligne', onsubmit: (ev: SubmitEvent) => { ev.preventDefault(); essayer(async () => { await appel('cle', { cle: cle.value }); dire('Gemini est branché.'); await o.recharger(); }, bCle); } }, cle, bCle);
+    const obtenir = h('a', { href: 'https://aistudio.google.com/apikey', target: '_blank', rel: 'noopener' }, 'Créer une clé gratuite chez Google');
+    if (!e.branchee) attente.before(reglage);
+    if (!e.branchee) return reglage.replaceChildren(h('h3', {}, 'Brancher Gemini'), h('p', { class: 'aide' }, e.gereCle ? 'Crée la clé, copie-la, puis colle-la ici. Elle ne sera plus jamais affichée.' : 'Demande au superadmin de brancher la clé Gemini.'), e.gereCle && obtenir || '', formCle || '');
+    reglage.replaceChildren(h('h3', {}, 'Gemini'), h('p', { class: 'aide' }, `Branché. ${e.utilisees} demande${e.utilisees > 1 ? 's' : ''} sur ${e.limite} ces dernières 24 heures. ${e.relecture ? `Dernière relecture : ${o.quand(e.relecture)}.` : 'Aucune relecture pour le moment.'}`),
+      h('div', { class: 'boutons' }, h('button', { type: 'button', class: 'btn clair', onclick: (ev: Event) => essayer(async () => { const r = await appel('relire', {}); dire(r.proposees ? `${r.proposees} correction${r.proposees > 1 ? 's' : ''} proposée${r.proposees > 1 ? 's' : ''}.` : 'Rien à corriger.'); await o.recharger(); }, ev.currentTarget as HTMLButtonElement) }, 'Relire les fiches maintenant')), h('p', { class: 'aide' }, 'Chaque matin, l\'assistant relit seul les fiches qui ont changé. Les messages reçus ne sont jamais envoyés à l\'IA.'), e.gereCle && h('details', {}, h('summary', {}, 'Changer la clé'), obtenir, formCle) || '');
   }
-  zone.replaceChildren(h('div', { class: 'tete' }, h('h2', {}, 'Assistant'), fil.length > 0 && h('button', { type: 'button', class: 'btn clair', onclick: () => { if (occupe) return; fil = []; o.aller('assistant'); } }, 'Nouvelle discussion') || ''), h('section', { class: 'bloc' }, h('p', { class: 'aide' }, 'Demande plusieurs choses à la fois si tu veux. Rien ne change sur le site avant ton accord.'), discussion, formulaire), attente, aFaire, reglage);
-  attente.append(h('p', { class: 'aide' }, 'Chargement…')); montrerFil(); montrerPhotos(); envoyer.disabled = occupe; essayer(charger);
+  zone.replaceChildren(h('div', { class: 'tete' }, h('h2', {}, 'Assistant')), h('section', { class: 'bloc' }, h('p', { class: 'aide' }, 'Écris tout ce qu\'il faut changer dans un seul message. Rien ne change sur le site avant ton accord.'), formulaire, retour), attente, aFaire, reglage);
+  attente.append(h('p', { class: 'aide' }, 'Chargement…')); montrerRetour(); montrerPhotos(); envoyer.disabled = occupe; essayer(charger);
 }
 
 function manquants(D: any) {

@@ -2,7 +2,7 @@
 import { base, dansLesTemps } from '../serveur/base.js';
 import { memeSite, reponse } from '../serveur/http.js';
 import { PREFIXE, enregistrerFiche, modifie, noterAction, qui, resteVisible } from '../serveur/fiches.js';
-import { MODELES, PAR_JOUR, appliquer, demander, relire } from '../serveur/ia.js';
+import { PAR_JOUR, appliquer, cleIA, demander, relire, verifierCle } from '../serveur/ia.js';
 import { Refus, typeImage } from '../serveur/regles.js';
 const refuser = (m: string): never => { throw new Refus(m); };
 const enPanne = (e: Error) => { if (e instanceof Refus) return reponse(400, { erreur: e.message }, null); console.error('Assistant', e.message); return reponse(500, { erreur: 'L\'assistant ne répond pas. Réessaie dans un instant.' }, null); };
@@ -13,24 +13,25 @@ async function lire(req: Request) {
   const sql = base(), u = new URL(req.url, 'http://x'), a = u.searchParams.get('a');
   if (!sql) return reponse(503, { erreur: 'La base de données n\'est pas encore branchée.' }, null);
   if (!a) {
-    // Passage quotidien lancé par Vercel. Une seule fois par tranche de 20 heures, même si l'adresse est appelée par quelqu'un d'autre.
+    // Passage quotidien lancé par Vercel. Une seule fois par tranche de 12 heures, même si l'adresse est appelée par quelqu'un d'autre.
     const s = process.env.CRON_SECRET; if (s && req.headers.get('authorization') !== `Bearer ${s}`) return reponse(401, { erreur: 'Refusé.' }, null);
-    const [r] = await sql`insert into goalvia.reglages(cle, valeur) values('ia-passage', 'true'::jsonb) on conflict (cle) do update set maj = now() where goalvia.reglages.maj < now() - interval '20 hours' returning 1`;
+    if (!(await cleIA(sql))) return reponse(200, { fait: false }, null);
+    const [r] = await sql`insert into goalvia.reglages(cle, valeur) values('ia-passage', 'true'::jsonb) on conflict (cle) do update set maj = now() where goalvia.reglages.maj < now() - interval '12 hours' returning 1`;
     if (!r) return reponse(200, { fait: false }, null);
-    await relire(sql, req, Date.now() + 50_000); return reponse(200, { fait: true }, null);
+    await relire(sql, Date.now() + 50_000); return reponse(200, { fait: true }, null);
   }
-  if (!(await qui(sql, req))) return reponse(401, { erreur: 'Reconnecte-toi.' }, null);
+  const moi = await qui(sql, req); if (!moi) return reponse(401, { erreur: 'Reconnecte-toi.' }, null);
   if (a === 'photo') {
     const [p] = await sql`select photo_type, photo from goalvia.propositions where id = ${Number(u.searchParams.get('id')) || 0} and photo is not null`;
     return p ? new Response(p.photo, { headers: { 'Content-Type': p.photo_type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } }) : reponse(404, { erreur: 'Photo absente.' }, null);
   }
   if (a !== 'etat') return reponse(404, { erreur: 'Inconnu.' }, null);
-  const [propositions, [m], [l], [n]] = await Promise.all([
+  const [propositions, cle, [l], [n]] = await Promise.all([
     sql`select p.id, p.quand, p.auto, p.genre, p.slug, p.champs, p.raison, p.avec_photo, p.photo is not null photo_recue, e.donnees avant, e.visible from goalvia.propositions p left join goalvia.elements e on e.genre = p.genre and e.slug = p.slug where p.etat = 'attente' order by p.id desc limit 100`,
-    sql`select valeur from goalvia.reglages where cle = 'ia'`, sql`select valeur from goalvia.reglages where cle = 'ia-relecture'`, sql`select count(*)::int n from goalvia.ia_appels where quand > now() - interval '24 hours'`,
+    cleIA(sql), sql`select valeur from goalvia.reglages where cle = 'ia-relecture'`, sql`select count(*)::int n from goalvia.ia_appels where quand > now() - interval '24 hours'`,
   ]);
   return reponse(200, {
-    modeles: MODELES, modele: MODELES.some(([x]) => x === m?.valeur?.modele) ? m.valeur.modele : MODELES[0][0], relecture: l?.valeur ?? null, utilisees: n.n, limite: PAR_JOUR,
+    branchee: !!cle, gereCle: moi.protege && !process.env.GEMINI_API_KEY, relecture: l?.valeur ?? null, utilisees: n.n, limite: PAR_JOUR,
     propositions: propositions.map((p) => { let apres: any = null, probleme = ''; try { if (p.slug && !p.avant) refuser('Cette fiche n\'existe plus.'); apres = appliquer(p.genre, p.avant, p.champs); } catch (e) { probleme = (e as Error).message; } return { ...p, apres, probleme }; }),
   }, null);
 }
@@ -53,13 +54,14 @@ async function ecrire(req: Request) {
       const images = (Array.isArray(d.images) ? d.images : []).slice(0, 4).map(String), texte = String(d.texte || '').trim().slice(0, 6000);
       if (!texte && !images.length) refuser('Écris ta demande ou ajoute une photo.');
       if (images.some((i: string) => !/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(i))) refuser('Une photo est illisible.');
-      const historique = (Array.isArray(d.historique) ? d.historique : []).slice(-8).map((h: any) => ({ moi: !!h?.moi, texte: String(h?.texte || '').slice(0, 3000) })).filter((h: any) => h.texte);
-      return reponse(200, await demander(sql, req, { texte, images, historique }, fin), null);
+      return reponse(200, await demander(sql, { texte, images }, fin), null);
     }
-    case 'relire': return reponse(200, await relire(sql, req, fin), null);
-    case 'modele': {
-      if (!MODELES.some(([x]) => x === d.modele)) refuser('IA inconnue.');
-      await sql`insert into goalvia.reglages(cle, valeur) values('ia', ${sql.json({ modele: d.modele })}) on conflict (cle) do update set valeur = excluded.valeur, maj = now()`; await noterAction(sql, moi, 'a changé l\'IA de l\'assistant'); return reponse(200, {}, null);
+    case 'relire': return reponse(200, await relire(sql, fin), null);
+    case 'cle': {
+      if (!moi.protege) refuser('Seul le superadmin peut changer la clé.');
+      const c = String(d.cle || '').trim(); if (!/^[\w.-]{20,300}$/.test(c)) refuser('Ce n\'est pas une clé Gemini. Copie-la en entier depuis Google AI Studio.');
+      await verifierCle(c);
+      await sql`insert into goalvia.reglages(cle, valeur) values('ia-cle', to_jsonb(${c}::text)) on conflict (cle) do update set valeur = excluded.valeur, maj = now()`; await noterAction(sql, moi, 'a branché la clé Gemini'); return reponse(200, {}, null);
     }
     case 'refuser': await sql`update goalvia.propositions set etat = 'refusee', photo = null where id = any(${ids}) and etat = 'attente'`; return reponse(200, {}, null);
     case 'accepter': {

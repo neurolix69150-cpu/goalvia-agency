@@ -75,6 +75,6 @@ Adresse : `/admin`. Statistiques, joueurs, équipe, services, messages, réglage
 
 Onglet « Assistant » de l'admin. On lui écrit une ou plusieurs demandes, avec jusqu'à quatre photos ; il prépare les changements, une personne les accepte, puis « Publier » les met en ligne.
 
-- IA : Vercel AI Gateway (`serveur/ia.js`). Aucune clé : le site s'identifie par OIDC (Vercel, Settings, Security). Liste des modèles et limite par jour en haut du fichier.
+- IA : Gemini, en direct chez Google, offre gratuite (`serveur/ia.js`). Le superadmin colle la clé (https://aistudio.google.com/apikey) en bas de l'onglet. Elle reste dans la base et n'est jamais renvoyée au navigateur.
 - Chaque matin, `/api/assistant` (vercel.json, `crons`) relit les fiches modifiées depuis la veille et propose des corrections.
 - L'IA ne supprime rien, ne publie pas et n'accède ni aux messages, ni aux comptes, ni aux réglages.
