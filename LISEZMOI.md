@@ -19,11 +19,13 @@ Club à confirmer : `club: null` le masque. Pour l'afficher, mettre `club: 'Nom 
 
 Le 28 décembre 2026, goalviaagency.com était libre. Le réserver au nom de l'agence : https://vercel.com/domains ou https://www.ovhcloud.com/fr/domains/
 
-## 2. Mettre le site en ligne
+## 2. Mise en ligne
 
-1. Créer un dépôt GitHub privé `goalvia-agency` : https://github.com/new, puis y envoyer tout le dossier (y compris le dossier caché `.github`).
-2. L'importer dans Vercel : https://vercel.com/new (réglages détectés tout seuls), puis Deploy.
-3. Vercel, projet, Settings, Domains : ajouter `www.goalviaagency.com` et `goalviaagency.com`.
+Le dépôt `neurolix69150-cpu/goalvia-agency` est relié au projet Vercel `goalvia-agency` (équipe Golvia). Chaque modification envoyée sur la branche `main` met à jour https://goalvia-agency.vercel.app toute seule.
+
+Une fois le domaine réservé : Vercel, projet, Settings, Domains, ajouter `www.goalviaagency.com` et `goalviaagency.com`.
+
+Ne jamais mettre dans ce dépôt les dossiers PDF des joueurs : ils contiennent des passeports et des visas.
 
 ## 3. Formulaire et boîte info@
 
