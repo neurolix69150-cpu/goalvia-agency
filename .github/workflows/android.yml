@@ -3,7 +3,7 @@ on: { workflow_dispatch: {}, push: { branches: [main] } }
 jobs:
   android:
     runs-on: ubuntu-latest
-    env: { CLE: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}', MDP: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' }
+    env: { CONTENU_URL: 'https://goalvia-agency.vercel.app', CLE: '${{ secrets.ANDROID_KEYSTORE_BASE64 }}', MDP: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

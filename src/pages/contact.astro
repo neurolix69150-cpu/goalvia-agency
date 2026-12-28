@@ -1,10 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
-import { site, fr } from '../data/site';
+import { site, serveur, fr } from '../data/site';
 import { joueurs } from '../data/joueurs';
 const roles = [['joueur', 'Joueur'], ['club', 'Club'], ['parent', 'Parent ou représentant légal'], ['partenaire', 'Partenaire'], ['media', 'Média']];
 const postes = ['Gardien de but', 'Défenseur central', 'Latéral droit', 'Latéral gauche', 'Milieu défensif', 'Milieu central', 'Milieu offensif', 'Ailier droit', 'Ailier gauche', 'Avant-centre'];
-const api = import.meta.env.PUBLIC_APP === '1' ? `${site.url}/api/contact` : '/api/contact';
+const api = import.meta.env.PUBLIC_APP === '1' ? `${serveur}/api/contact` : '/api/contact';
 ---
 <Base actif="/contact" titre="Contact | GoalVia Agency" description={fr("Joueur, club ou partenaire : contactez GoalVia Agency par téléphone, par e-mail ou avec le formulaire.")}>
   <section class="bandeau"><div class="cadre"><h1>Nous contacter</h1><p>{fr('Vous êtes joueur ou vous représentez un club ? Parlons de votre projet.')}</p></div></section>
@@ -16,7 +16,7 @@ const api = import.meta.env.PUBLIC_APP === '1' ? `${site.url}/api/contact` : '/a
       <h2>Mineurs</h2><p>{fr('Joueur de moins de 18 ans : la demande doit être envoyée par un parent ou un représentant légal.')}</p>
     </aside>
     <div>
-      <form data-contact action={api} method="post" novalidate>
+      <form data-contact data-mail={site.email} action={api} method="post" novalidate>
         <fieldset class="roles"><legend>{fr('Vous êtes :')}</legend>{roles.map(([v, n], i) => <label><input type="radio" name="profil" value={v} checked={i === 0} /><span>{n}</span></label>)}</fieldset>
         <p class="dossiers" data-dossiers hidden></p>
         <input type="hidden" name="joueurs" /><script is:inline type="application/json" data-noms set:html={JSON.stringify(Object.fromEntries(joueurs.map((j) => [j.slug, j.nom])))} />

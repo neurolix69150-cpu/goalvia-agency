@@ -20,14 +20,14 @@ for (const f of pages) {
     else if (u.startsWith('/') && !existe(u.replace(/[?#].*/, ''))) e(`lien cassé ${u}`);
   }
 }
-const src = readFileSync('src/data/joueurs.ts', 'utf8'), equipe = readFileSync('src/data/equipe.ts', 'utf8'), site = readFileSync('src/data/site.ts', 'utf8');
-const nj = (src.match(/slug: '/g) || []).length, nm = (equipe.match(/groupe:/g) || []).length;
-if (nj !== 12) avis.push(`${nj} joueurs (le brief en prévoit 12)`); if (nm !== 8) avis.push(`${nm} membres (8 attendus)`);
-const tm = [...src.matchAll(/tm\('([^']+)'/g)].map((m) => m[1]); if (new Set(tm).size !== nj) erreurs.push('liens Transfermarkt manquants ou en double');
-const vides = ['editeur', 'statut', 'immatriculation', 'adresse', 'hebergeurTelephone'].filter((k) => new RegExp(`\\b${k}: ''`).test(site));
-if (vides.length) (/ouvert: true/.test(site) ? erreurs : avis).push(`mentions légales à compléter : ${vides.join(', ')}`);
-const photos = (existsSync('public/photos') ? readdirSync('public/photos') : []).filter((f) => /^(joueur|equipe)-/.test(f)).length; if (photos < 20) avis.push(`${photos} photos reçues sur 20`);
-const attente = [...src.matchAll(/nom: ["']([^\n]*?)["'], initiales[\s\S]*?club: (null|["'])/g)].filter((m) => m[2] === 'null').map((m) => m[1]); if (attente.length) avis.push(`clubs à confirmer, masqués : ${attente.join(', ')}`);
-if (!/ouvert: true/.test(site)) avis.push('site fermé à Google (ouvert: false)');
+const { joueurs, equipe, photos: recues, reglages: { site, legal } } = JSON.parse(readFileSync('src/data/contenu.json', 'utf8'));
+if (!joueurs.length) erreurs.push('aucun joueur');
+const tm = joueurs.map((j) => j.transfermarkt).filter(Boolean); if (new Set(tm).size !== tm.length) avis.push('le même lien Transfermarkt sert à deux joueurs');
+const sansTm = joueurs.filter((j) => !j.transfermarkt).map((j) => j.nom); if (sansTm.length) avis.push(`sans lien Transfermarkt : ${sansTm.join(', ')}`);
+const vides = ['editeur', 'statut', 'immatriculation', 'adresse', 'hebergeurTelephone'].filter((k) => !legal[k]);
+if (vides.length) (site.ouvert ? erreurs : avis).push(`mentions légales à compléter : ${vides.join(', ')}`);
+const total = joueurs.length + equipe.length, photos = Object.keys(recues).filter((f) => f !== 'hero').length; if (photos < total) avis.push(`${photos} photos reçues sur ${total}`);
+const attente = joueurs.filter((j) => !j.club).map((j) => j.nom); if (attente.length) avis.push(`clubs à confirmer, masqués : ${attente.join(', ')}`);
+if (!site.ouvert) avis.push('site fermé à Google');
 console.log(`\nContrôle GoalVia Agency : ${pages.length} pages`); avis.forEach((x) => console.log('  à faire  ', x)); erreurs.forEach((x) => console.log('  ERREUR   ', x));
 if (erreurs.length) process.exit(1); console.log('  Aucune erreur.\n');

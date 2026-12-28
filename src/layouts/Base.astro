@@ -7,7 +7,7 @@ const { titre, description, actif = '', indexer = true, schema } = Astro.props;
 const app = import.meta.env.PUBLIC_APP === '1';
 const chemin = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
 const canon = site.url + (chemin === '/' ? '/' : chemin.replace(/\/$/, ''));
-const org = { '@context': 'https://schema.org', '@type': 'Organization', name: site.nom, url: site.url, logo: `${site.url}/icons/icon-512.png`, email: site.email, telephone: '+33628044328', sameAs: [site.transfermarkt, site.youtube, site.instagram, site.facebook].filter(Boolean) };
+const org = { '@context': 'https://schema.org', '@type': 'Organization', name: site.nom, url: site.url, logo: `${site.url}/icons/icon-512.png`, email: site.email, telephone: site.telephoneLien.slice(4), sameAs: [site.transfermarkt, site.youtube, site.instagram, site.facebook].filter(Boolean) };
 const barre = [
   ['Accueil', '/', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z'],
   ['Joueurs', '/joueurs', 'M8 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c-1 2-7 2-8 0z'],

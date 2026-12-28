@@ -1,36 +1,9 @@
-export const site = {
-  nom: 'GoalVia Agency',
-  url: 'https://www.goalviaagency.com',
-  email: 'info@goalviaagency.com',
-  telephone: '+33 6 28 04 43 28',
-  telephoneLien: 'tel:+33628044328',
-  agent: 'Mehdi Hebbar',
-  licence: '202408-8121',
-  transfermarkt: 'https://www.transfermarkt.fr/goalvia-agency/beraterfirma/berater/16224',
-  youtube: 'https://www.youtube.com/@goalvia_agency',
-  // Coller l'adresse du compte ici une fois créé : l'icône apparaît toute seule.
-  instagram: '',
-  facebook: '',
-
-  // Passer à true seulement après l'accord de Mehdi. Tant que c'est false,
-  // Google ne référence pas le site. La mise en ligne est refusée si les
-  // informations légales ci-dessous sont incomplètes.
-  ouvert: false,
-};
-
-// À compléter avec Mehdi avant l'ouverture au public.
-export const legal = {
-  editeur: '', // nom ou raison sociale
-  statut: '', // forme juridique
-  immatriculation: '', // SIREN / RCS
-  adresse: '', // adresse officielle à publier
-  directeur: 'Mehdi Hebbar',
-  hebergeur: 'Vercel Inc.',
-  hebergeurAdresse: '440 N Barranca Ave #4133, Covina, CA 91723, États-Unis',
-  hebergeurTelephone: '',
-  hebergeurContact: 'https://vercel.com',
-  creditsPhoto: '',
-};
+import contenu from './contenu.json';
+// Coordonnées, réseaux et mentions légales : se modifient dans l'espace admin, onglet Réglages.
+export const site = { url: 'https://www.goalviaagency.com', ...contenu.reglages.site };
+export const legal = contenu.reglages.legal;
+/** Adresse Vercel, toujours joignable : l'application s'en sert pour ses données, son formulaire et ses mesures. */
+export const serveur = 'https://goalvia-agency.vercel.app';
 
 export const menu = [
   { nom: 'Accueil', lien: '/' },

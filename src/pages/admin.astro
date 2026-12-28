@@ -1,0 +1,19 @@
+---
+import '@fontsource-variable/montserrat/wght.css';
+import '../styles/admin.css';
+---
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Espace admin | GoalVia Agency</title><meta name="description" content="Espace réservé à l'équipe GoalVia Agency." />
+  <meta name="robots" content="noindex, nofollow" /><meta name="referrer" content="same-origin" /><meta name="theme-color" content="#091F43" /><link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+</head>
+<body>
+  <h1 class="cache">Espace admin GoalVia Agency</h1>
+  <div id="admin"><p class="attente">Chargement…</p></div>
+  <div class="annonce" role="status" aria-live="polite" id="annonce" popover="manual"></div>
+  <noscript><p class="attente">Active JavaScript pour utiliser l'espace admin.</p></noscript>
+  <script>import '../scripts/admin.ts';</script>
+</body>
+</html>

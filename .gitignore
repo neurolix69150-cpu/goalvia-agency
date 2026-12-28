@@ -12,3 +12,5 @@ ios/App/Pods
 *.keystore
 
 *.pdf
+# Généré à chaque construction par scripts/charger.mjs
+src/data/contenu.json

@@ -6,9 +6,9 @@ Un seul projet produit les trois. Une modification dans `src/data` met à jour l
 
 | Je veux… | Fichier |
 | --- | --- |
-| Changer un club, un texte, ajouter un joueur ou une vidéo | `src/data/joueurs.ts` |
-| Changer un membre ou un service | `src/data/equipe.ts` |
-| Compléter les mentions légales, ajouter Instagram, ouvrir le site à Google | `src/data/site.ts` |
+| Changer un club, un texte, ajouter un joueur ou une vidéo | Espace admin, onglet Joueurs |
+| Changer un membre ou un service | Espace admin, onglets Équipe et Services |
+| Compléter les mentions légales, ajouter Instagram, ouvrir le site à Google | Espace admin, onglet Réglages |
 | Ajouter une photo | déposer le fichier dans `public/photos/` |
 
 Noms des photos : ceux du brief (`joueur-clinton-njie.png`, `equipe-mehdi-hebbar.jpg`…). Elles remplacent les initiales automatiquement. `hero.jpg` ajoute la photo teintée en bleu sur l'accueil. Compresser chaque photo sous 300 Ko.
@@ -51,10 +51,22 @@ Ne jamais mettre dans ce dépôt les dossiers PDF des joueurs : ils contiennent 
 
 ## 6. Ouvrir au public
 
-1. Compléter `legal` dans `src/data/site.ts`, obtenir l'accord de Mehdi, passer `ouvert` à `true`.
+1. Espace admin, Réglages : compléter les mentions légales, obtenir l'accord de Mehdi, cocher « Autoriser Google à afficher le site », publier.
 2. Si une mention légale manque, la mise en ligne est refusée.
 3. Déclarer le site : https://search.google.com/search-console (sitemap : `https://www.goalviaagency.com/sitemap.xml`).
 
 ## Commandes
 
 `npm install`, `npm run dev` (voir le site en local), `npm run build` (construire et contrôler), `npm run app:sync` (mettre à jour les apps).
+
+
+## Espace admin
+
+Adresse : `/admin`. Statistiques, joueurs, équipe, services, messages, réglages et accès.
+
+- Les données sont dans une base Supabase créée depuis Vercel (onglet Storage). Vercel fournit `POSTGRES_URL` ; les tables se créent seules à la première mise en ligne (`serveur/base.js`).
+- « Enregistrer » garde le changement dans la base. « Publier » relance la construction du site avec le contenu de la base.
+- Base branchée mais illisible pendant une construction : la mise en ligne s'arrête et l'ancienne version reste en place.
+- `src/data/base.json` sert de contenu de départ. Une fois la base branchée, ce fichier n'a plus d'effet : tout se modifie dans l'admin.
+- L'application Android reprend le contenu publié au moment où elle est construite. Les clubs se mettent à jour tout seuls dans l'app ; un joueur ajouté demande une nouvelle version de l'app.
+- Mesure d'audience maison (`serveur/visites.js`) : sans cookie, sans adresse IP enregistrée, effacée après 13 mois. Messages effacés 12 mois après leur dernier changement d'état.

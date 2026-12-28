@@ -1,7 +1,8 @@
 import { Capacitor } from '@capacitor/core';
 const APP = import.meta.env.PUBLIC_APP === '1';
 const natif = APP && Capacitor.isNativePlatform();
-const SITE = 'https://www.goalviaagency.com';
+/** Adresse toujours joignable, utilisée par l'application. */
+const SITE = 'https://goalvia-agency.vercel.app';
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
 const url = new URL(location.href);
@@ -13,6 +14,26 @@ const annonce = $('[data-annonce]')!;
 let minuteur = 0;
 function dire(t: string) { annonce.textContent = t; annonce.classList.add('vu'); clearTimeout(minuteur); minuteur = window.setTimeout(() => annonce.classList.remove('vu'), 2600); }
 async function vibrer() { if (!natif) return; const { Haptics, ImpactStyle } = await import('@capacitor/haptics'); Haptics.impact({ style: ImpactStyle.Light }); }
+
+/* Mesure d'audience : sans cookie ni identifiant sur l'appareil. Coupée pour l'équipe connectée à l'admin et pour qui le demande. */
+const lire = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const origineVisite: Record<string, string> = { r: document.referrer, u: url.searchParams.get('utm_source') || '', de: url.searchParams.get('de') || '' };
+function mesurer(t: string, j = '') {
+  if (APERCU || lire('goalvia-interne') || lire('goalvia-sans-mesure')) return;
+  const corps = JSON.stringify({ t, j, p: location.pathname, ...origineVisite });
+  try { if (!navigator.sendBeacon?.(`${APP ? SITE : ''}/api/mesure`, corps)) throw 0; } catch { fetch(`${APP ? SITE : ''}/api/mesure`, { method: 'POST', body: corps, keepalive: true }).catch(() => { /* hors connexion */ }); }
+}
+mesurer('page', $('.page-fiche [data-slug]')?.dataset.slug);
+if (origineVisite.de) { url.searchParams.delete('de'); history.replaceState(null, '', url); }
+document.addEventListener('click', (e) => {
+  const a = (e.target as Element).closest<HTMLAnchorElement>('a[href]'); if (!a) return;
+  const h = a.getAttribute('href')!, j = a.closest<HTMLElement>('[data-slug]')?.dataset.slug;
+  if (h.startsWith('tel:')) mesurer('telephone'); else if (h.startsWith('mailto:')) mesurer('email');
+  else if (j && h.includes('transfermarkt')) mesurer('transfermarkt', j); else if (j && h.includes('youtube')) mesurer('video', j);
+  else if (h.includes('/contact') && h.includes('joueurs=')) new URL(a.href).searchParams.get('joueurs')!.split(',').filter(Boolean).slice(0, 30).forEach((s) => mesurer('dossier', s));
+});
+const refus = $<HTMLInputElement>('[data-sans-mesure]');
+if (refus) { refus.checked = !!lire('goalvia-sans-mesure'); refus.addEventListener('change', () => { try { refus.checked ? localStorage.setItem('goalvia-sans-mesure', '1') : localStorage.removeItem('goalvia-sans-mesure'); dire('Choix enregistré'); } catch { dire('Votre navigateur bloque l\'enregistrement de ce choix.'); } }); }
 
 /* Menu */
 const menu = $<HTMLDialogElement>('[data-menu]')!;
@@ -54,7 +75,7 @@ function ouvrirFiche(slug: string) {
   if (!modele || !fenetre) return false;
   $('[data-contenu]', fenetre)!.replaceChildren(modele.content.cloneNode(true));
   fenetre.setAttribute('aria-labelledby', `nom-${slug}`);
-  appliquerClubs(); afficherSelection(); fenetre.showModal(); fenetre.scrollTop = 0;
+  appliquerClubs(); afficherSelection(); fenetre.showModal(); fenetre.scrollTop = 0; mesurer('fiche', slug);
   return true;
 }
 fenetre?.addEventListener('close', () => $('[data-contenu]', fenetre)!.replaceChildren());
@@ -68,9 +89,9 @@ document.addEventListener('click', (e) => {
   else if ((b = c('[data-selection]'))) {
     const s = b.dataset.selection!, oui = selection.includes(s);
     selection = oui ? selection.filter((x) => x !== s) : [...selection, s];
-    garder(); afficherSelection(); vibrer(); dire(oui ? 'Retiré de votre sélection' : 'Ajouté à votre sélection');
+    garder(); afficherSelection(); vibrer(); dire(oui ? 'Retiré de votre sélection' : 'Ajouté à votre sélection'); if (!oui) mesurer('selection', s);
   }
-  else if ((b = c('[data-partager]'))) partager(`${b.dataset.nom} | GoalVia Agency`, `${base()}/joueurs/${b.dataset.partager}`);
+  else if ((b = c('[data-partager]'))) { mesurer('partage', b.dataset.partager); partager(`${b.dataset.nom} | GoalVia Agency`, `${base()}/joueurs/${b.dataset.partager}`); }
   else if (c('[data-partager-selection]')) partager('Sélection de joueurs | GoalVia Agency', `${base()}/selection?j=${selection.join(',')}`);
   else if (c('[data-vider]')) { selection = []; garder(); afficherSelection(); dire('Sélection vidée'); }
   else if (c('[data-imprimer]')) window.print();
@@ -79,6 +100,7 @@ document.addEventListener('click', (e) => {
     const i = document.createElement('iframe');
     i.src = `https://www.youtube-nocookie.com/embed/${b.dataset.video}?autoplay=1&rel=0`; i.title = b.dataset.titre!;
     i.allow = 'autoplay; encrypted-media; picture-in-picture'; i.allowFullscreen = true; i.referrerPolicy = 'strict-origin-when-cross-origin'; i.className = 'lecteur';
+    mesurer('video', b.dataset.de || b.closest<HTMLElement>('[data-slug]')?.dataset.slug);
     b.replaceWith(i); i.focus();
   }
 });
@@ -155,10 +177,10 @@ if (form) {
     try {
       const r = await fetch(form.action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...d, duree: Date.now() - debut }) });
       if (!r.ok) throw new Error();
-      form.hidden = true; const m = $('[data-merci]')!; m.hidden = false; m.focus(); vibrer();
+      form.hidden = true; const m = $('[data-merci]')!; m.hidden = false; m.focus(); vibrer(); mesurer('contact');
     } catch {
       signaler("Le message n'est pas parti. Vérifiez votre connexion et réessayez, ou écrivez-nous directement\u00a0: ");
-      const a = document.createElement('a'); a.href = `mailto:info@goalviaagency.com?subject=${encodeURIComponent('Contact depuis le site')}&body=${encodeURIComponent(d.message)}`; a.textContent = 'info@goalviaagency.com'; erreur.append(a);
+      const a = document.createElement('a'); const mail = form.dataset.mail!; a.href = `mailto:${mail}?subject=${encodeURIComponent('Contact depuis le site')}&body=${encodeURIComponent(d.message)}`; a.textContent = mail; erreur.append(a);
     } finally { bouton.disabled = false; bouton.textContent = 'Envoyer le message'; }
   });
 }
