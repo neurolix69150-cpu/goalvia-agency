@@ -6,9 +6,16 @@ import { adresseBase, connecter, preparer } from '../serveur/base.js';
 import { typeImage } from '../serveur/regles.js';
 import { PREMIERE_INVITATION } from '../serveur/premiere-invitation.js';
 const DOSSIER = 'public/photos', IMPORT = 'photos-a-importer', depart = JSON.parse(readFileSync('src/data/base.json', 'utf8'));
+const traductions = JSON.parse(readFileSync('src/data/traductions.json', 'utf8'));
+/** Champs anglais vides dont le texte français est connu : on les remplit. Renvoie null s'il n'y a rien à faire. */
+function completer(genre, d) {
+  const cles = { joueurs: ['texte'], equipe: ['role', 'texte'], services: ['nom', 'texte'] }[genre], en = { ...d.en }; let change = false;
+  for (const k of cles) if (!en[k] && traductions[d[k]]) { en[k] = traductions[d[k]]; change = true; }
+  return change ? { ...d, en } : null;
+}
 const estPhoto = (f) => /^(joueur-.+|equipe-.+|hero)\.(webp|png|jpg)$/.test(f);
 const viderPhotos = () => { mkdirSync(DOSSIER, { recursive: true }); for (const f of readdirSync(DOSSIER)) if (estPhoto(f)) rmSync(`${DOSSIER}/${f}`); };
-const ecrire = (c, d) => { writeFileSync('src/data/contenu.json', JSON.stringify(c)); console.log(`Contenu : ${d}. ${c.joueurs.length} joueurs, ${c.equipe.length} membres, ${c.services.length} services.`); };
+const ecrire = (c, d) => { for (const g of ['joueurs', 'equipe', 'services']) c[g] = c[g].map((x) => completer(g, x) ?? x); writeFileSync('src/data/contenu.json', JSON.stringify(c)); console.log(`Contenu : ${d}. ${c.joueurs.length} joueurs, ${c.equipe.length} membres, ${c.services.length} services.`); };
 
 async function depuisLaBase(adresse) {
   const sql = connecter(adresse);
@@ -31,6 +38,7 @@ async function depuisLaBase(adresse) {
         await t`insert into goalvia.photos(nom, type, donnees) values(${nom}, ${ty[0]}, ${b}) on conflict (nom) do update set type = excluded.type, donnees = excluded.donnees, maj = now()`;
         console.log(`Photo importée : ${nom}.`);
       }
+      for (const x of await t`select genre, slug, donnees from goalvia.elements`) { const d = completer(x.genre, x.donnees); if (d) await t`update goalvia.elements set donnees = ${t.json(d)} where genre = ${x.genre} and slug = ${x.slug}`; }
       const [{ c }] = await t`select count(*)::int c from goalvia.comptes`;
       if (!c) await t`insert into goalvia.invitations(jeton, nom, expire) values(${PREMIERE_INVITATION}, '', now() + interval '30 days') on conflict do nothing`;
     });

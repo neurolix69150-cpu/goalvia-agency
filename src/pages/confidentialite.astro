@@ -1,15 +1,26 @@
 ---
 import Base from '../layouts/Base.astro';
 import { site } from '../data/site';
+import { i18n } from '../i18n';
+const { t, en } = i18n(Astro.url);
 ---
-<Base titre="Politique de confidentialité | GoalVia Agency" description="Utilisation des données envoyées à GoalVia Agency avec le formulaire de contact.">
-  <section class="bandeau"><div class="cadre"><h1>Politique de confidentialité</h1></div></section>
+<Base titre={t('Politique de confidentialité | GoalVia Agency')} description={t('Utilisation des données envoyées à GoalVia Agency avec le formulaire de contact.')}>
+  <section class="bandeau"><div class="cadre"><h1>{t('Politique de confidentialité')}</h1></div></section>
   <section class="section"><div class="cadre prose">
+    {en ? <Fragment>
+    <p>The information sent with the contact form is used only by GoalVia Agency to answer your request and review your profile. It is neither sold nor passed on. It is kept for a maximum of 12 months after the last exchange, unless a contractual relationship begins. You can ask to access, correct or delete your data by writing to <a href={`mailto:${site.email}`}>{site.email}</a>. You can also lodge a complaint with the CNIL, the French data protection authority.</p>
+    <h2>My shortlist</h2><p>The list of players you shortlist stays on your device. It is only sent to GoalVia Agency if you request their files with the form.</p>
+    <h2>Videos</h2><p>Videos are hosted by YouTube. No connection to YouTube is made until you start a video. YouTube may then receive your IP address.</p>
+    <h2>Audience measurement</h2><p>To find out which pages are useful, we count visits ourselves, with no cookies, no advertising and no outside tool. We record the page or profile viewed, what is done on it (video, Transfermarkt link, shortlist, file request), the site or link the visit came from, the estimated country and city, the type of device and the language. Your IP address is not recorded. A code calculated with a key that is deleted every day prevents the same person from being counted twice in a day, without making it possible to recognise them later. This data is for GoalVia Agency only and is deleted after 13 months.</p>
+    <p><label class="case"><input type="checkbox" data-sans-mesure /><span>Do not count my visits on this device</span></label></p>
+    <h2>Hosting</h2><p>The website and its database are hosted by technical providers (Vercel and Supabase), which process this data on behalf of GoalVia Agency.</p>
+    </Fragment> : <Fragment>
     <p>Les informations envoyées avec le formulaire de contact sont utilisées uniquement par GoalVia Agency pour répondre à votre demande et étudier votre profil. Elles ne sont ni vendues ni cédées. Elles sont conservées pendant 12 mois au maximum après le dernier échange, sauf si une relation contractuelle est engagée. Vous pouvez demander l'accès à vos données, leur rectification ou leur suppression en écrivant à <a href={`mailto:${site.email}`}>{site.email}</a>. Vous pouvez aussi adresser une réclamation à la CNIL.</p>
     <h2>Ma sélection</h2><p>La liste de joueurs que vous retenez reste enregistrée sur votre appareil. Elle n'est envoyée à GoalVia Agency que si vous demandez leurs dossiers avec le formulaire.</p>
     <h2>Vidéos</h2><p>Les vidéos sont hébergées par YouTube. Aucune connexion à YouTube n'a lieu avant que vous lanciez une vidéo. YouTube peut alors recevoir votre adresse IP.</p>
     <h2>Mesure d'audience</h2><p>Pour savoir quelles pages sont utiles, nous comptons les visites nous-mêmes, sans cookie, sans publicité et sans outil extérieur. Nous enregistrons la page ou la fiche consultée, les actions faites dessus (vidéo, lien Transfermarkt, sélection, demande de dossier), le site ou le lien d'où vient la visite, le pays et la ville estimés, le type d'appareil et la langue. Votre adresse IP n'est pas enregistrée. Un code calculé avec une clé effacée chaque jour évite de compter deux fois la même personne dans la journée, sans permettre de la reconnaître ensuite. Ces données restent réservées à GoalVia Agency et sont effacées après 13 mois.</p>
     <p><label class="case"><input type="checkbox" data-sans-mesure /><span>Ne pas compter mes visites sur cet appareil</span></label></p>
     <h2>Hébergement</h2><p>Le site et sa base de données sont hébergés par des prestataires techniques (Vercel et Supabase), qui traitent ces données pour le compte de GoalVia Agency.</p>
+    </Fragment>}
   </div></section>
 </Base>

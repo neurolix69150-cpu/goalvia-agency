@@ -1,10 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
-import { fr } from '../data/site';
 import { services } from '../data/equipe';
+import { i18n } from '../i18n';
+const { t, lien, typo, service } = i18n(Astro.url);
 ---
-<Base actif="/services" titre="Nos services | GoalVia Agency" description="Représentation, négociation de contrats, transferts, gestion de carrière, scouting et image du joueur.">
-  <section class="bandeau"><div class="cadre"><h1>Nos services</h1><p>Représentation, négociation de contrats, transferts, gestion de carrière, scouting et image du joueur.</p></div></section>
-  <section class="section pale"><div class="cadre"><ul class="services">{services.map((s) => <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={s.icone} /></svg><div><h2>{s.nom}</h2><p>{fr(s.texte)}</p></div></li>)}</ul></div></section>
-  <section class="section appel"><div class="cadre"><h2>{fr('Vous êtes joueur ou vous représentez un club ? Parlons de votre projet.')}</h2><div class="boutons"><a class="btn plein" href="/contact">Nous contacter</a></div></div></section>
+<Base actif="/services" titre={t('Nos services | GoalVia Agency')} description={t("Représentation, négociation de contrats, transferts, gestion de carrière, scouting et image du joueur.")}>
+  <section class="bandeau"><div class="cadre"><h1>{t('Nos services')}</h1><p>{t("Représentation, négociation de contrats, transferts, gestion de carrière, scouting et image du joueur.")}</p></div></section>
+  <section class="section pale"><div class="cadre"><ul class="services">{services.map(service).map((s) => <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={s.icone} /></svg><div><h2>{s.nom}</h2><p>{typo(s.texte)}</p></div></li>)}</ul></div></section>
+  <section class="section appel"><div class="cadre"><h2>{t('Vous êtes joueur ou vous représentez un club ? Parlons de votre projet.')}</h2><div class="boutons"><a class="btn plein" href={lien('/contact')}>{t('Nous contacter')}</a></div></div></section>
 </Base>

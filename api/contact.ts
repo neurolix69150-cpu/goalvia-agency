@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     if (Number.isNaN(n.getTime()) || n > limite) return reponse(422, { erreur: 'mineur' });
   }
 
-  const champs = [['Profil', PROFILS[profil]], ['Nom', nom], ['E-mail', email], ['Téléphone', ligne('telephone', 40)], ['Dossiers demandés', ligne('joueurs', 600)], ['Date de naissance', naissance], ['Poste', ligne('poste', 60)], ['Club actuel', ligne('club', 120)], ['Lien', ligne('lien', 500)]].filter(([, x]) => x);
+  const champs = [['Profil', PROFILS[profil]], ['Nom', nom], ['E-mail', email], ['Téléphone', ligne('telephone', 40)], ['Dossiers demandés', ligne('joueurs', 600)], ['Date de naissance', naissance], ['Poste', ligne('poste', 60)], ['Club actuel', ligne('club', 120)], ['Lien', ligne('lien', 500)], ['Langue', v('langue', 5) === 'en' ? 'Anglais' : '']].filter(([, x]) => x);
 
   // Un seul des deux chemins suffit pour que le message ne soit pas perdu.
   let range = false; const sql = base(), cle = process.env.RESEND_API_KEY;

@@ -2,10 +2,12 @@
 import '@fontsource-variable/montserrat/wght.css';
 import '../styles/global.css';
 import { site, menu } from '../data/site';
+import { i18n } from '../i18n';
 interface Props { titre: string; description: string; actif?: string; indexer?: boolean; schema?: object }
 const { titre, description, actif = '', indexer = true, schema } = Astro.props;
 const app = import.meta.env.PUBLIC_APP === '1';
-const chemin = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
+const { en, t, lien, chemin, autre } = i18n(Astro.url);
+const langues = chemin !== '/404';
 const canon = site.url + (chemin === '/' ? '/' : chemin.replace(/\/$/, ''));
 const org = { '@context': 'https://schema.org', '@type': 'Organization', name: site.nom, url: site.url, logo: `${site.url}/icons/icon-512.png`, email: site.email, telephone: site.telephoneLien.slice(4), sameAs: [site.transfermarkt, site.youtube, site.instagram, site.facebook].filter(Boolean) };
 const barre = [
@@ -17,17 +19,18 @@ const barre = [
 ];
 ---
 <!doctype html>
-<html lang="fr" class={app ? 'app' : 'web'}>
+<html lang={en ? 'en' : 'fr'} class={app ? 'app' : 'web'}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{titre}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={canon} />
+  {langues && <><link rel="alternate" hreflang="fr" href={site.url + (en ? autre : chemin)} /><link rel="alternate" hreflang="en" href={site.url + (en ? chemin : autre)} /><link rel="alternate" hreflang="x-default" href={site.url + (en ? chemin : autre)} /></>}
   {(!site.ouvert || !indexer) && <meta name="robots" content="noindex" />}
-  <meta property="og:type" content="website" /><meta property="og:site_name" content={site.nom} /><meta property="og:locale" content="fr_FR" />
+  <meta property="og:type" content="website" /><meta property="og:site_name" content={site.nom} /><meta property="og:locale" content={en ? 'en_GB' : 'fr_FR'} />
   <meta property="og:title" content={titre} /><meta property="og:description" content={description} /><meta property="og:url" content={canon} />
-  <meta property="og:image" content={`${site.url}/partage.png`} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content="Logo GoalVia Agency" />
+  <meta property="og:image" content={`${site.url}/partage.png`} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content={t('Logo GoalVia Agency')} />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#F8F8F8" />
   <meta name="format-detection" content="telephone=no" />
@@ -36,38 +39,40 @@ const barre = [
   <script is:inline type="application/ld+json" set:html={JSON.stringify(schema ?? org).replace(/</g, '\\u003c')} />
 </head>
 <body>
-  <a class="passer" href="#contenu">Aller au contenu</a>
+  <a class="passer" href="#contenu">{t('Aller au contenu')}</a>
+  {!en && <aside class="proposer" lang="en" data-proposer hidden><a href={langues ? autre : '/en'} data-langue="en">View this site in English</a><button type="button" data-refuser aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button></aside>}
   <header class="entete">
-    <a class="logo" href="/" aria-label="GoalVia Agency, accueil"><img src="/logo-goalvia.webp" alt="GoalVia Agency" width="480" height="460" /></a>
+    <a class="logo" href={lien('/')} aria-label={t('GoalVia Agency, accueil')}><img src="/logo-goalvia.webp" alt="GoalVia Agency" width="480" height="460" /></a>
     <div class="entete-droite">
-      <a class="lien-selection web-seul" href="/selection">Ma sélection <b data-compte hidden></b></a>
-      <a class="btn plein petit entete-contact web-seul" href="/contact">Nous contacter</a>
-      <button type="button" class="ouvrir-menu" data-ouvrir-menu aria-label="Ouvrir le menu"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M0 2h28M0 10h28M0 18h28" /></svg></button>
+      <a class="lien-selection web-seul" href={lien('/selection')}>{t('Ma sélection')} <b data-compte hidden></b></a>
+      <a class="btn plein petit entete-contact web-seul" href={lien('/contact')}>{t('Nous contacter')}</a>
+      <a class="langue" href={langues ? autre : '/en'} hreflang={en ? 'fr' : 'en'} lang={en ? 'fr' : 'en'} data-langue={en ? 'fr' : 'en'} aria-label={en ? 'Voir le site en français' : 'View this site in English'}>{en ? 'FR' : 'EN'}</a>
+      <button type="button" class="ouvrir-menu" data-ouvrir-menu aria-label={t('Ouvrir le menu')}><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M0 2h28M0 10h28M0 18h28" /></svg></button>
     </div>
   </header>
-  <dialog class="menu" data-menu aria-label="Menu">
-    <div class="menu-haut"><img src="/logo-goalvia.webp" alt="" width="480" height="460" /><button type="button" class="fermer" data-fermer-menu aria-label="Fermer le menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button></div>
-    <nav aria-label="Menu principal"><ul>
-      {menu.map((m) => <li><a href={m.lien} aria-current={actif === m.lien ? 'page' : undefined}>{m.nom}</a>{m.sous && <ul>{m.sous.map((s) => <li><a href={s.lien}>{s.nom}</a></li>)}</ul>}</li>)}
+  <dialog class="menu" data-menu aria-label={t('Menu')}>
+    <div class="menu-haut"><img src="/logo-goalvia.webp" alt="" width="480" height="460" /><button type="button" class="fermer" data-fermer-menu aria-label={t('Fermer le menu')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button></div>
+    <nav aria-label={t('Menu principal')}><ul>
+      {menu.map((m) => <li><a href={lien(m.lien)} aria-current={actif === m.lien ? 'page' : undefined}>{t(m.nom)}</a>{m.sous && <ul>{m.sous.map((s) => <li><a href={lien(s.lien)}>{t(s.nom)}</a></li>)}</ul>}</li>)}
     </ul></nav>
   </dialog>
   <main id="contenu"><slot /></main>
   <footer class="pied">
     <div class="cadre">
-      <p class="pied-titre">Contact</p>
+      <p class="pied-titre">{t('Contact')}</p>
       <div class="pied-cols">
-        <div><h2>Agent FIFA</h2><p>{site.agent}<br />Licence n° {site.licence}</p></div>
-        <div><h2>Téléphone</h2><p><a href={site.telephoneLien}>{site.telephone}</a></p></div>
-        <div><h2>Contactez-nous</h2><p><a href={`mailto:${site.email}`}>{site.email}</a></p></div>
+        <div><h2>{t('Agent FIFA')}</h2><p>{site.agent}<br />{t('Licence n° {n}', { n: site.licence })}</p></div>
+        <div><h2>{t('Téléphone')}</h2><p><a href={site.telephoneLien}>{site.telephone}</a></p></div>
+        <div><h2>{t('Contactez-nous')}</h2><p><a href={`mailto:${site.email}`}>{site.email}</a></p></div>
       </div>
       <div class="pied-bas">
         <img class="pied-logo" src="/logo-goalvia.webp" alt="GoalVia Agency" width="480" height="460" loading="lazy" />
         <ul><li><a href={site.youtube} target="_blank" rel="noopener">YouTube</a></li><li><a href={site.transfermarkt} target="_blank" rel="noopener">Transfermarkt</a></li>{site.instagram && <li><a href={site.instagram} target="_blank" rel="noopener">Instagram</a></li>}{site.facebook && <li><a href={site.facebook} target="_blank" rel="noopener">Facebook</a></li>}</ul>
-        <ul class="pied-legal"><li><a href="/mentions-legales">Mentions légales</a></li><li><a href="/confidentialite">Politique de confidentialité</a></li></ul>
+        <ul class="pied-legal"><li><a href={lien('/mentions-legales')}>{t('Mentions légales')}</a></li><li><a href={lien('/confidentialite')}>{t('Politique de confidentialité')}</a></li></ul>
       </div>
     </div>
   </footer>
-  {app && <nav class="barre" aria-label="Navigation de l'application">{barre.map(([n, l, d]) => <a href={l} aria-current={actif === l ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg><span>{n}</span>{l === '/selection' && <b data-compte hidden></b>}</a>)}</nav>}
+  {app && <nav class="barre" aria-label={t("Navigation de l'application")}>{barre.map(([n, l, d]) => <a href={lien(l)} aria-current={actif === l ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg><span>{t(n)}</span>{l === '/selection' && <b data-compte hidden></b>}</a>)}</nav>}
   <div class="annonce" role="status" aria-live="polite" data-annonce></div>
   <script>import '../scripts/main.ts';</script>
 </body>

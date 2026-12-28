@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import Fiche from './Fiche.astro';
+import { joueurs } from '../data/joueurs';
+import { site } from '../data/site';
+import { i18n } from '../i18n';
+const { t, lien, joueur } = i18n(Astro.url);
+const { slug } = Astro.props as { slug: string };
+const i = joueurs.findIndex((x) => x.slug === slug), j = joueurs[i], avant = joueurs.at(i - 1)!, apres = joueurs[(i + 1) % joueurs.length], l = joueur(j);
+const schema = { '@context': 'https://schema.org', '@type': 'Person', name: j.nom, jobTitle: t('Footballeur, {p}', { p: l.poste.toLowerCase() }), nationality: l.nationalite, url: site.url + lien(`/joueurs/${j.slug}`), ...(j.transfermarkt ? { sameAs: [j.transfermarkt] } : {}) };
+---
+<Base actif="/joueurs" titre={`${j.nom}, ${l.poste.toLowerCase()} | GoalVia Agency`} description={l.texte} schema={schema}>
+  <section class="section page-fiche"><div class="cadre">
+    <a class="retour" href={lien('/joueurs')}>← {t('Nos joueurs')}</a>
+    <Fiche j={j} page />
+    <p class="print-contact">GoalVia Agency. {site.agent}, {t('agent FIFA, licence n° {n}', { n: site.licence })}. {site.telephone}, {site.email}</p>
+    <nav class="voisins" aria-label={t('Autres joueurs')}><a href={lien(`/joueurs/${avant.slug}`)}>← {avant.nom}</a><a href={lien(`/joueurs/${apres.slug}`)}>{apres.nom} →</a></nav>
+  </div></section>
+</Base>

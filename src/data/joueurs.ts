@@ -13,6 +13,8 @@ export interface Joueur {
   trajet: string[];
   /** Affiché sur la page d'accueil. */
   vedette?: boolean;
+  /** Version anglaise. Vide : composée avec les faits de la fiche. */
+  en?: { texte?: string };
 }
 export const lignes: { id: Ligne; nom: string }[] = [
   { id: 'gardien', nom: 'Gardien' }, { id: 'defenseurs', nom: 'Défenseurs' },

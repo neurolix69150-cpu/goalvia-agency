@@ -29,6 +29,8 @@ export function youtube(v) {
 const nombre = (v, a, b, d) => (Number.isFinite(Number(v)) ? Math.round(Math.min(b, Math.max(a, Number(v)))) : d);
 const lignesDe = (v, nom, max) => (Array.isArray(v) ? v : []).map((x) => texte(x, nom, 80)).filter(Boolean).slice(0, max);
 
+/** Garde seulement les champs anglais remplis. */
+const anglais = (o) => { const e = Object.fromEntries(Object.entries(o).filter(([, v]) => v)); return Object.keys(e).length ? { en: e } : {}; };
 export function joueur(d, lieux) {
   const nom = texte(d.nom, 'Nom', 80, true);
   if (!LIGNES.includes(d.ligne)) refuser('Choisis la catégorie du joueur.');
@@ -39,12 +41,12 @@ export function joueur(d, lieux) {
   return {
     nom, initiales: initiales(nom), ligne: d.ligne, poste: texte(d.poste, 'Poste', 60, true), nationalite: texte(d.nationalite, 'Nationalité', 60, true), club, ...(libre ? { libre: true } : {}),
     texte: texte(d.texte, 'Présentation', 900, true), parcours: lignesDe(d.parcours, 'Parcours', 20), transfermarkt: lien(d.transfermarkt, 'Lien Transfermarkt', ['transfermarkt.']), ...(videos.length ? { videos } : {}),
-    terrain: [nombre(d.terrain?.[0], 6, 94, 50), nombre(d.terrain?.[1], 6, 94, 50)], trajet, ...(d.vedette ? { vedette: true } : {}),
+    terrain: [nombre(d.terrain?.[0], 6, 94, 50), nombre(d.terrain?.[1], 6, 94, 50)], trajet, ...(d.vedette ? { vedette: true } : {}), ...anglais({ texte: texte(d.en?.texte, 'Présentation en anglais', 900) }),
   };
 }
 export function membre(d) {
   const nom = texte(d.nom, 'Nom', 80, true);
-  return { nom, initiales: initiales(nom), role: texte(d.role, 'Rôle', 80, true), groupe: texte(d.groupe, 'Groupe', 40, true), texte: texte(d.texte, 'Présentation', 600, true) };
+  return { nom, initiales: initiales(nom), role: texte(d.role, 'Rôle', 80, true), groupe: texte(d.groupe, 'Groupe', 40, true), texte: texte(d.texte, 'Présentation', 600, true), ...anglais({ role: texte(d.en?.role, 'Rôle en anglais', 80), texte: texte(d.en?.texte, 'Présentation en anglais', 600) }) };
 }
 export const ICONES = [
   ['Bouclier', 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4'], ['Contrat', 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h6M9 16h3M13 17.5l1 1 3-3'], ['Échange', 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4'],
@@ -52,7 +54,7 @@ export const ICONES = [
 ];
 export function service(d) {
   const icone = String(d.icone || ''); if (!/^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]{5,400}$/.test(icone)) refuser('Choisis une icône.');
-  return { nom: texte(d.nom, 'Nom', 80, true), icone, texte: texte(d.texte, 'Description', 600, true) };
+  return { nom: texte(d.nom, 'Nom', 80, true), icone, texte: texte(d.texte, 'Description', 600, true), ...anglais({ nom: texte(d.en?.nom, 'Nom en anglais', 80), texte: texte(d.en?.texte, 'Description en anglais', 600) }) };
 }
 export const LEGAL_REQUIS = { editeur: 'Éditeur', statut: 'Statut juridique', immatriculation: "Numéro d'immatriculation", adresse: 'Adresse', hebergeurTelephone: "Téléphone de l'hébergeur" };
 export function reglages(d, avant) {

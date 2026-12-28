@@ -1,9 +1,11 @@
 ---
-// Carte des trajectoires réelles des joueurs, calculée à la construction du site : aucun poids en JavaScript.
 import { geoMercator, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import land from 'world-atlas/land-50m.json';
 import { joueurs, lieux } from '../data/joueurs';
+import { i18n } from '../i18n';
+const { t, lien, lieu } = i18n(Astro.url);
+// Carte des trajectoires réelles des joueurs, calculée à la construction du site : aucun poids en JavaScript.
 const W = 760, HT = 860;
 const proj = geoMercator().fitExtent([[40, 60], [W - 70, HT - 50]], { type: 'MultiPoint', coordinates: [[-14, -27], [38, 60.5]] } as any).clipExtent([[-1100, -60], [W + 500, HT + 80]]);
 const terre = geoPath(proj).digits(0)(feature(land as any, (land as any).objects.land) as any)!;
@@ -25,18 +27,18 @@ const gauche = new Set(['Londres', 'Lyon', 'Béja', 'Guinée', 'Mauritanie']);
 const decal: Record<string, number> = { Marseille: 14, Lyon: 0, Sousse: 12, Béja: -2, Burundi: 14, Rwanda: -4 };
 ---
 <div class="trajets" data-trajets>
-  <svg viewBox={`0 0 ${W} ${HT}`} role="img" aria-label="Carte des trajectoires des joueurs entre l'Afrique et l'Europe">
+  <svg viewBox={`0 0 ${W} ${HT}`} role="img" aria-label={t("Carte des trajectoires des joueurs entre l'Afrique et l'Europe")}>
     <path class="terre" d={terre} />
     <g class="fond">{routes.map((r) => r.d.map((d) => <path d={d} />))}</g>
     {routes.map((r, i) => (
       <g class:list={['route', { actif: i === 0 }]} data-route={i}>
         {r.d.map((d, n) => <path d={d} pathLength="1" style={`--n:${n}`} />)}
-        {r.j.trajet.map((l, n) => { const [x, y] = pt(l); const g = gauche.has(l) || lieux[l][0] < -10; return <g class="etape" style={`--n:${n}`}><circle cx={f(x)} cy={f(y)} r={n === r.j.trajet.length - 1 ? 8 : 5} /><text x={f(x + (g ? -13 : 13))} y={f(y + 5 + (decal[l] ?? 0))} text-anchor={g ? 'end' : 'start'}>{l}</text></g>; })}
+        {r.j.trajet.map((l, n) => { const [x, y] = pt(l); const g = gauche.has(l) || lieux[l][0] < -10; return <g class="etape" style={`--n:${n}`}><circle cx={f(x)} cy={f(y)} r={n === r.j.trajet.length - 1 ? 8 : 5} /><text x={f(x + (g ? -13 : 13))} y={f(y + 5 + (decal[l] ?? 0))} text-anchor={g ? 'end' : 'start'}>{lieu(l)}</text></g>; })}
       </g>
     ))}
   </svg>
   {routes.length > 0 && <div class="trajets-legende">
-    <button type="button" class="trajets-pause" data-pause aria-label="Mettre l'animation en pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14" /><path class="i-lire" d="M8 5l11 7-11 7z" /></svg></button>
-    {routes.map((r, i) => <a href={`/joueurs/${r.j.slug}`} data-legende={i} hidden={i !== 0}><strong>{r.j.nom}</strong><span>{r.j.trajet.join(' → ')}</span></a>)}
+    <button type="button" class="trajets-pause" data-pause aria-label={t("Mettre l'animation en pause")}><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M8 5v14M16 5v14" /><path class="i-lire" d="M8 5l11 7-11 7z" /></svg></button>
+    {routes.map((r, i) => <a href={lien(`/joueurs/${r.j.slug}`)} data-legende={i} hidden={i !== 0}><strong>{r.j.nom}</strong><span>{r.j.trajet.map(lieu).join(' → ')}</span></a>)}
   </div>}
 </div>

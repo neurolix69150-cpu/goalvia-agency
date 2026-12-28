@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
 import { site, legal } from '../data/site';
+import { i18n } from '../i18n';
+const { t, en } = i18n(Astro.url);
 const attente = site.ouvert ? 'Information en cours de mise à jour' : 'Information communiquée avant l\'ouverture du site';
-const lignes = [['Éditeur', legal.editeur || attente], ['Statut juridique', legal.statut || attente], ["Numéro d'immatriculation", legal.immatriculation || attente], ['Adresse', legal.adresse || attente], ['Directeur de la publication', legal.directeur], ['Contact', `${site.email} et ${site.telephone}`], ['Hébergeur', `${legal.hebergeur}, ${legal.hebergeurAdresse}`], ["Contact de l'hébergeur", legal.hebergeurTelephone || legal.hebergeurContact], ['Agent', `${site.agent}, licence FIFA n° ${site.licence}`], ...(legal.creditsPhoto ? [['Crédits photo', legal.creditsPhoto]] : [])];
+const lignes = [['Éditeur', legal.editeur || t(attente)], ['Statut juridique', legal.statut || t(attente)], ["Numéro d'immatriculation", legal.immatriculation || t(attente)], ['Adresse', legal.adresse || t(attente)], ['Directeur de la publication', legal.directeur], ['Contact', t('{a} et {b}', { a: site.email, b: site.telephone })], ['Hébergeur', `${legal.hebergeur}, ${en ? legal.hebergeurAdresse.replace('États-Unis', 'United States') : legal.hebergeurAdresse}`], ["Contact de l'hébergeur", legal.hebergeurTelephone || legal.hebergeurContact], ['Agent', t('{a}, licence FIFA n° {n}', { a: site.agent, n: site.licence })], ...(legal.creditsPhoto ? [['Crédits photo', legal.creditsPhoto]] : [])];
 ---
-<Base titre="Mentions légales | GoalVia Agency" description="Mentions légales du site GoalVia Agency.">
-  <section class="bandeau"><div class="cadre"><h1>Mentions légales</h1></div></section>
-  <section class="section"><div class="cadre"><dl class="legal">{lignes.map(([a, b]) => <div><dt>{a}</dt><dd>{b}</dd></div>)}</dl></div></section>
+<Base titre={t('Mentions légales | GoalVia Agency')} description={t('Mentions légales du site GoalVia Agency.')}>
+  <section class="bandeau"><div class="cadre"><h1>{t('Mentions légales')}</h1></div></section>
+  <section class="section"><div class="cadre"><dl class="legal">{lignes.map(([a, b]) => <div><dt>{t(a)}</dt><dd>{b}</dd></div>)}</dl></div></section>
 </Base>

@@ -1,0 +1,6 @@
+---
+import PageJoueur from '../../../components/PageJoueur.astro';
+import { joueurs } from '../../../data/joueurs';
+export const getStaticPaths = () => joueurs.map((j) => ({ params: { slug: j.slug } }));
+---
+<PageJoueur slug={Astro.params.slug} />
