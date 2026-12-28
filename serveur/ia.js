@@ -7,9 +7,9 @@ const ADRESSE = process.env.IA_ADRESSE || 'https://generativelanguage.googleapis
 const MODELES = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 export const PAR_JOUR = 60;
 export const CHAMPS = {
-  joueurs: ['nom', 'poste', 'ligne', 'nationalite', 'club', 'libre', 'vedette', 'texte', 'parcours', 'trajet', 'transfermarkt', 'videos', 'visible'],
-  equipe: ['nom', 'role', 'groupe', 'texte', 'visible'],
-  services: ['nom', 'texte', 'visible'],
+  joueurs: ['nom', 'poste', 'ligne', 'nationalite', 'club', 'libre', 'vedette', 'texte', 'texte_en', 'parcours', 'trajet', 'transfermarkt', 'videos', 'visible'],
+  equipe: ['nom', 'role', 'role_en', 'groupe', 'texte', 'texte_en', 'visible'],
+  services: ['nom', 'nom_en', 'texte', 'texte_en', 'visible'],
 };
 const POSTES = { 'gardien de but': ['gardien', 50, 91], 'défenseur central': ['defenseurs', 50, 77], 'latéral droit': ['defenseurs', 86, 70], 'latéral gauche': ['defenseurs', 14, 70], 'milieu défensif': ['milieux', 50, 62], 'milieu central': ['milieux', 50, 50], 'milieu offensif': ['milieux', 50, 37], 'ailier droit': ['attaquants', 84, 24], 'ailier gauche': ['attaquants', 15, 24], 'avant-centre': ['attaquants', 50, 11] };
 const boite = { type: 'object', properties: { gauche: { type: 'number' }, haut: { type: 'number' }, droite: { type: 'number' }, bas: { type: 'number' } }, required: ['gauche', 'haut', 'droite', 'bas'], additionalProperties: false };
@@ -38,19 +38,23 @@ Règles :
 - Tu ne peux ni supprimer une fiche, ni publier, ni toucher aux accès, réglages, mentions légales ou messages. Si on te le demande, indique l'onglet à utiliser. Pour retirer une fiche du site, propose visible = non.
 - Quand le club change, mets aussi à jour le texte s'il cite l'ancien club, et ajoute l'ancien club au parcours s'il n'y est pas.
 - Textes en français simple et factuel, deux ou trois phrases, à la troisième personne, sans superlatif. Écris toujours « GoalVia Agency ».
+- Le site existe aussi en anglais. texte_en, role_en et nom_en sont la version anglaise de texte, role et nom (nom_en seulement pour un service) : une traduction fidèle en anglais britannique naturel, sans rien ajouter. Dès que tu écris ou changes texte, ou le role ou le nom d'un service, donne aussi sa version anglaise.
 Champs : ligne = gardien, defenseurs, milieux ou attaquants. libre, vedette et visible = oui ou non. vedette affiche le joueur sur l'accueil. club s'écrit « Nom du club (Pays) ». parcours (clubs passés) et trajet (étapes sur la carte) : la liste complète, un élément par ligne. trajet utilise uniquement les lieux fournis. videos : seulement les nouveaux liens YouTube, un par ligne, sous la forme « lien | titre ». Une nouvelle fiche joueur demande au moins nom, poste, nationalite et texte ; une fiche équipe : nom, role, groupe et texte.
 Ne discute pas : pas de salutation, d'explication ni de conseil. Si le message ne demande aucun changement, renvoie deux listes vides. Tutoie la personne dans les questions.`;
-const RELECTURE = `Relis les fiches ci-dessous, qui viennent de changer. Propose une modification seulement pour : une faute d'orthographe ou de grammaire, une phrase peu claire, un texte qui contredit les champs de la même fiche, ou un texte trop court qui peut être complété avec les champs de la même fiche. Ne reformule pas un texte correct. S'il n'y a rien à corriger, renvoie une liste vide. Ne pose pas de question.`;
+const RELECTURE = `Relis les fiches ci-dessous, qui viennent de changer. Propose une modification seulement pour : une faute d'orthographe ou de grammaire, une phrase peu claire, un texte qui contredit les champs de la même fiche, ou un texte trop court qui peut être complété avec les champs de la même fiche, ou une version anglaise vide ou qui ne dit plus la même chose que le texte français. Ne reformule pas un texte correct. S'il n'y a rien à corriger, renvoie une liste vide. Ne pose pas de question.`;
 
 /** @param {string} v */ const oui = (v) => /^(oui|true|1|yes)$/i.test(v.trim());
 /** @param {string} v */ const liste = (v) => v.split(/\n|\s*;\s*/).map((x) => x.replace(/^[-•]\s*/, '').trim()).filter(Boolean);
+/** Valeur d'un champ, version anglaise comprise (« texte_en »). @param {any} d @param {string} c */
+const lire = (d, c) => (c.endsWith('_en') ? d?.en?.[c.slice(0, -3)] : d?.[c]);
 /** Applique les champs proposés à une fiche, puis passe les mêmes contrôles que l'admin. @param {string} genre @param {any} avant @param {Record<string, string>} champs */
 export function appliquer(genre, avant, champs) {
   const d = structuredClone(avant || (genre === 'services' ? { icone: ICONES[0][1] } : genre === 'joueurs' ? { parcours: [], trajet: [], videos: [], terrain: [50, 50] } : {}));
   for (const [c, brut] of Object.entries(champs)) {
     const v = brut.replace(/Goalvia|GOALVIA|Goal Via/g, 'GoalVia');
     if (c === 'visible') continue;
-    if (c === 'libre' || c === 'vedette') d[c] = oui(v);
+    if (c.endsWith('_en')) d.en = { ...d.en, [c.slice(0, -3)]: v.trim() };
+    else if (c === 'libre' || c === 'vedette') d[c] = oui(v);
     else if (c === 'parcours') d.parcours = liste(v);
     else if (c === 'trajet') d.trajet = liste(v).filter((x) => Object.hasOwn(lieux, x));
     else if (c === 'videos') { const l = [...(d.videos || [])]; for (const x of v.split('\n').filter((y) => y.trim())) { const [u, ...t] = x.split('|'), id = youtube(u.trim()); if (!l.some((y) => y.id === id)) l.push({ id, titre: t.join('|').trim() }); } d.videos = l; }
@@ -111,7 +115,7 @@ async function proposer(sql, rep, fiches, { auto, source, photos }) {
     const i = Number(m.photo) || 0, photo = genre !== 'services' && i >= 1 && i <= photos && !utilisees.has(i) ? i : 0;
     try {
       const avant = f?.donnees, apres = appliquer(genre, avant, champs);
-      if (f) for (const c of Object.keys(champs)) if (c === 'visible' ? oui(champs.visible) === f.visible : JSON.stringify(apres[c] ?? null) === JSON.stringify(avant[c] ?? null) || (['libre', 'vedette'].includes(c) && !!apres[c] === !!avant[c])) delete champs[c];
+      if (f) for (const c of Object.keys(champs)) if (c === 'visible' ? oui(champs.visible) === f.visible : JSON.stringify(lire(apres, c) ?? null) === JSON.stringify(lire(avant, c) ?? null) || (['libre', 'vedette'].includes(c) && !!apres[c] === !!avant[c])) delete champs[c];
       if (!Object.keys(champs).length && !photo) continue;
       const [{ id }] = await sql`insert into goalvia.propositions(auto, genre, slug, champs, raison, avec_photo) values(${auto}, ${genre}, ${slug}, ${sql.json(champs)}, ${String(m.raison || '').slice(0, 300)}, ${!!photo}) returning id`;
       if (photo) utilisees.add(photo);
@@ -122,7 +126,7 @@ async function proposer(sql, rep, fiches, { auto, source, photos }) {
 }
 /** @param {import('postgres').Sql} sql */
 const lireFiches = async (sql) => /** @type {any[]} */ (await sql`select genre, slug, visible, maj, donnees from goalvia.elements order by genre, ordre`);
-/** @param {any} f */ const pourIA = (f) => { const { terrain, icone, initiales, ...d } = f.donnees; return { genre: f.genre, slug: f.slug, visible: f.visible, ...d }; };
+/** @param {any} f */ const pourIA = (f) => { const { terrain, icone, initiales, en, ...d } = f.donnees; return { genre: f.genre, slug: f.slug, visible: f.visible, ...d, ...Object.fromEntries(f.genre === 'joueurs' ? [['texte_en', en?.texte ?? '']] : f.genre === 'equipe' ? [['role_en', en?.role ?? ''], ['texte_en', en?.texte ?? '']] : [['nom_en', en?.nom ?? ''], ['texte_en', en?.texte ?? '']]) }; };
 
 /** @param {string} s */ const plat = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Envoie en entier seulement les fiches citées ; les autres se limitent au nom. @param {any[]} fiches @param {string} texte */

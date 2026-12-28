@@ -78,3 +78,9 @@ Onglet « Assistant » de l'admin. On lui écrit une ou plusieurs demandes, avec
 - IA : Gemini, en direct chez Google, offre gratuite (`serveur/ia.js`). Le superadmin colle la clé (https://aistudio.google.com/apikey) en bas de l'onglet. Elle reste dans la base et n'est jamais renvoyée au navigateur.
 - Chaque matin, `/api/assistant` (vercel.json, `crons`) relit les fiches modifiées depuis la veille et propose des corrections.
 - L'IA ne supprime rien, ne publie pas et n'accède ni aux messages, ni aux comptes, ni aux réglages.
+
+## Français et anglais
+
+- Le français est à la racine, l'anglais sous `/en`. Une page anglaise reprend la page française ; les textes de l'interface sont dans `src/data/interface-en.json`. Un texte non traduit arrête la construction.
+- Joueurs, équipe et services : champs anglais dans l'admin. L'assistant les propose aussi. Postes, pays, clubs libres et dates de vidéo se traduisent seuls (`src/i18n.ts`).
+- Joueur sans présentation anglaise : le site compose une phrase avec le poste, le pays et le parcours.

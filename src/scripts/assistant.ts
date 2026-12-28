@@ -1,7 +1,7 @@
 /* Onglet Assistant : demander, comparer, accepter. Tout texte venu de l'IA passe par h() : jamais de HTML injecté. */
 type Outils = { h: (b: string, a?: Record<string, any>, ...e: any[]) => any; dire: (t: string, mauvais?: boolean) => void; essayer: (f: () => Promise<void>, b?: HTMLButtonElement) => Promise<void>; etat: () => any; recharger: () => Promise<void>; ouvrirFiche: (genre: string, e: any) => void; aller: (onglet: string) => void; urlPhoto: (nom: string) => string; quand: (d: string) => string; sessionFinie: () => void; actif: () => boolean };
 type Photo = { image: ImageBitmap; url: string; envoi: string };
-const NOMS: Record<string, string> = { nom: 'Nom', poste: 'Poste', ligne: 'Catégorie', nationalite: 'Nationalité', club: 'Club', libre: 'Joueur libre', vedette: 'Sur l\'accueil', texte: 'Présentation', parcours: 'Parcours', trajet: 'Étapes sur la carte', transfermarkt: 'Transfermarkt', videos: 'Vidéos', visible: 'Visible sur le site', role: 'Rôle', groupe: 'Groupe' };
+const NOMS: Record<string, string> = { nom: 'Nom', poste: 'Poste', ligne: 'Catégorie', nationalite: 'Nationalité', club: 'Club', libre: 'Joueur libre', vedette: 'Sur l\'accueil', texte: 'Présentation', parcours: 'Parcours', trajet: 'Étapes sur la carte', transfermarkt: 'Transfermarkt', videos: 'Vidéos', visible: 'Visible sur le site', role: 'Rôle', groupe: 'Groupe', texte_en: 'Présentation en anglais', role_en: 'Rôle en anglais', nom_en: 'Nom en anglais' };
 const GENRE: Record<string, string> = { joueurs: 'joueur', equipe: 'membre', services: 'service' }, PREFIXE: Record<string, string> = { joueurs: 'joueur', equipe: 'equipe' };
 let questions: string[] = [], photos: Photo[] = [], brouillon = '', occupe = false;
 
@@ -38,7 +38,7 @@ export async function vueAssistant(zone: HTMLElement, o: Outils) {
     if (o.actif()) await o.recharger().catch((e) => dire(e.message, true)); // redessine l'onglet et le compteur du menu
   }
 
-  const valeur = (c: string, f: any, visible: any) => { const v = c === 'visible' ? visible !== false : f?.[c]; if (['libre', 'vedette', 'visible'].includes(c)) return v ? 'Oui' : 'Non'; if (c === 'videos') return (v || []).map((x: any) => x.titre || x.id).join('\n'); return Array.isArray(v) ? v.join('\n') : v || ''; };
+  const valeur = (c: string, f: any, visible: any) => { const v = c === 'visible' ? visible !== false : c.endsWith('_en') ? f?.en?.[c.slice(0, -3)] : f?.[c]; if (['libre', 'vedette', 'visible'].includes(c)) return v ? 'Oui' : 'Non'; if (c === 'videos') return (v || []).map((x: any) => x.titre || x.id).join('\n'); return Array.isArray(v) ? v.join('\n') : v || ''; };
   function carte(p: any) {
     const nom = p.apres?.nom || p.avant?.nom || p.champs.nom, neuf = !p.slug, lignes = Object.keys(p.champs), actuelle = p.slug && PREFIXE[p.genre] && o.urlPhoto(`${PREFIXE[p.genre]}-${p.slug}`);
     const decider = (a: string) => (e: Event) => essayer(() => valider(a, [p.id]), e.currentTarget as HTMLButtonElement);
@@ -72,7 +72,7 @@ export async function vueAssistant(zone: HTMLElement, o: Outils) {
 
 function manquants(D: any) {
   const l: { genre: string; e: any; quoi: string[] }[] = [];
-  for (const genre of ['joueurs', 'equipe']) for (const e of D[genre]) { if (!e.visible) continue; const quoi: string[] = []; if (!D.photos[`${PREFIXE[genre]}-${e.slug}`]) quoi.push('photo'); if ((e.texte || '').length < 80) quoi.push('texte trop court'); if (genre === 'joueurs') { if (!e.club) quoi.push('club'); if (!e.transfermarkt) quoi.push('Transfermarkt'); if (!e.videos?.length) quoi.push('vidéo'); } if (quoi.length) l.push({ genre, e, quoi }); }
+  for (const genre of ['joueurs', 'equipe']) for (const e of D[genre]) { if (!e.visible) continue; const quoi: string[] = []; if (!D.photos[`${PREFIXE[genre]}-${e.slug}`]) quoi.push('photo'); if ((e.texte || '').length < 80) quoi.push('texte trop court'); if (!e.en?.texte) quoi.push('texte anglais'); if (genre === 'joueurs') { if (!e.club) quoi.push('club'); if (!e.transfermarkt) quoi.push('Transfermarkt'); if (!e.videos?.length) quoi.push('vidéo'); } if (quoi.length) l.push({ genre, e, quoi }); }
   return l;
 }
 async function versFichier(toile: HTMLCanvasElement, max: number): Promise<Blob> { for (const [t, q] of [['image/webp', .85], ['image/webp', .7], ['image/jpeg', .85], ['image/jpeg', .7], ['image/jpeg', .5]] as const) { const b = await new Promise<Blob | null>((r) => toile.toBlob(r, t, q)); if (b && b.type === t && b.size < max) return b; } throw new Error('La photo n\'a pas pu être préparée.'); }
